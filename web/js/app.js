@@ -1,0 +1,223 @@
+import { RATE, SIZE, listen, resample } from "./sound.js";
+import { REST, gaps, harmonics, render } from "./mouth.js";
+import { TongueNet, Vowels, vowelMoments, medianShape } from "./net.js";
+import { Head } from "./head.js";
+import { CLEAR, PAIRS, advise } from "./coach.js";
+import { story } from "./story.js";
+import { drawBands, figures } from "./figures.js";
+
+const HOP = 160;
+const $ = (id) => document.getElementById(id);
+const [refs, weights, clips, results] = await Promise.all([
+  fetch("data/vowels.json").then((r) => r.json()),
+  fetch("data/tongue-net.bin").then((r) => r.arrayBuffer()),
+  fetch("samples/samples.json").then((r) => r.json()),
+  fetch("data/results.json").then((r) => r.json()),
+]);
+const net = new TongueNet(weights, refs.sizes), vowels = new Vowels(refs), head = Head.open($("head"));
+const rest = gaps(REST);
+let audio, pair = PAIRS[0], side = "left", dots = [], last = null, playing = null, mode = "say";
+
+const context = () => { audio ??= new AudioContext(); audio.resume(); return audio; };
+const goal = () => pair[side], other = () => pair[side === "left" ? "right" : "left"];
+const target = () => refs.aim[goal().vowel];
+const scoreOf = (gap) => vowels.between(gap, other().vowel, goal().vowel);
+
+function show(gap, loud = 0) { head.draw({ gap, target: target(), loud }); }
+/** What the network hears, as bars. */
+function hearing(bands, level = 1) { drawBands($("ear"), bands ?? new Float32Array(48), level); }
+
+/* Practise */
+function drawWords() {
+  $("pairs").replaceChildren(...PAIRS.map((p) => button(`${p.left.word} / ${p.right.word}`, () => { pair = p; side = "left"; reset(); }, p === pair)));
+  $("words").replaceChildren(...["left", "right"].map((s) => button(pair[s].word, () => { side = s; reset(); }, s === side)));
+  $("goal").style.cssText = `width:${(1 - CLEAR) * 100}%; left:${side === "left" ? 0 : CLEAR * 100}%`;
+  const near = [pair.left, pair.right].flatMap(({ vowel, word }) => (clips[vowel] ?? []).map((c) => ({ ...c, like: word })));
+  $("strangers").replaceChildren(Object.assign(document.createElement("span"), { textContent: "Or play a recorded speaker:" }),
+    ...near.map((c) => button(c.word, () => speaker(c))));
+}
+function button(text, click, pressed) {
+  const b = document.createElement("button");
+  b.textContent = text; b.onclick = click;
+  if (pressed !== undefined) b.setAttribute("aria-pressed", pressed);
+  return b;
+}
+function reset() {
+  stop(); dots = []; last = null; $("again").hidden = true;
+  drawWords(); drawDots(); show(rest); hearing();
+  $("advice").textContent = mic ? `Say “${goal().word}” and stretch the vowel.` : `The blue line is the target articulation for “${goal().word}”. Say the word and match it.`;
+}
+function drawDots(live) {
+  const place = (s) => (side === "left" ? 1 - s : s) * 92 + 4;
+  $("dots").replaceChildren(...[...dots, ...(live === undefined ? [] : [live])].map((s, i) => {
+    const b = document.createElement("b");
+    b.style.left = `${place(s)}%`; if (i === dots.length) b.className = "live";
+    return b;
+  }));
+}
+function analyse(samples) {
+  const frames = [], padded = new Float32Array(samples.length + SIZE);
+  padded.set(samples, SIZE / 2);
+  for (let i = 0; i + SIZE <= padded.length; i += HOP) {
+    const f = listen(padded.subarray(i, i + SIZE));
+    frames.push({ ...f, ...net.run(f.bands) });
+  }
+  return frames;
+}
+function judge(samples, clip) {
+  const frames = analyse(samples), best = vowelMoments(frames, clip?.span);
+  if (!best) { $("advice").textContent = `That was too short to read. Say “${goal().word}” again and stretch the vowel.`; return; }
+  const gap = medianShape(best.map((f) => f.gap)), score = scoreOf(gap);
+  dots = [...dots, score].slice(-8);
+  const say = clip
+    ? `This “${clip.word}” lands ${score > CLEAR ? `on the “${goal().word}” side` : score < 1 - CLEAR ? `on the “${other().word}” side` : "between the two words"}.`
+    : advise({ gap, target: target(), other: refs.aim[other().vowel], usual: refs.usual, score, goal: goal().word, rival: other().word });
+  last = { samples, frames, gap, say };
+  drawDots(); show(gap); $("advice").textContent = say; $("again").hidden = false;
+}
+function stop() { if (playing) { playing.onended = null; try { playing.stop(); } catch {} playing = null; } }
+function replay(speed) {
+  if (!last) return;
+  stop();
+  const ctx = context(), take = last, buffer = ctx.createBuffer(1, take.samples.length, RATE), src = ctx.createBufferSource();
+  buffer.copyToChannel(take.samples, 0); src.buffer = buffer; src.playbackRate.value = speed; src.connect(ctx.destination);
+  const t0 = ctx.currentTime + 0.05, top = Math.max(...take.frames.map((f) => f.loudness));
+  let gap = rest;
+  src.start(t0); playing = src;
+  const tick = () => {
+    if (playing !== src) return;
+    const f = take.frames[Math.min(take.frames.length - 1, Math.max(0, Math.round(((ctx.currentTime - t0) * speed * RATE) / HOP)))];
+    const voiced = f.voicing > 0.6 && f.loudness > 0.12 * top;
+    gap = blend(gap, voiced ? f.gap : rest, voiced ? 0.35 : 0.08);
+    show(gap, voiced ? 1 : 0);
+    if (voiced) { drawDots(scoreOf(gap)); hearing(f.bands); }
+    requestAnimationFrame(tick);
+  };
+  src.onended = () => { playing = null; show(take.gap); drawDots(); };
+  tick();
+}
+const blend = (a, b, t) => Float32Array.from(a, (v, i) => v + (b[i] - v) * t);
+async function speaker(clip) {
+  context();
+  const data = await fetch(`samples/${clip.file}`).then((r) => r.arrayBuffer()), v = new DataView(data);
+  const samples = Float32Array.from({ length: (data.byteLength - 44) / 2 }, (_, i) => v.getInt16(44 + i * 2, true) / 32768);
+  judge(samples, clip); replay(0.6);
+}
+
+/* Microphone */
+let mic = null;
+async function toggleMic() {
+  if (mic) { mic.stream.getTracks().forEach((t) => t.stop()); mic.node.disconnect(); mic = null; $("mic").textContent = "Start speaking"; $("mic").classList.remove("on"); show(rest); return; }
+  let stream;
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
+  } catch { $("advice").textContent = "The browser didn't allow the microphone. Allow it in the address bar, or play a recorded speaker below."; return; }
+  const ctx = context();
+  await ctx.audioWorklet.addModule("js/tap.js");
+  const src = ctx.createMediaStreamSource(stream), node = new AudioWorkletNode(ctx, "tap");
+  src.connect(node);
+  mic = { stream, node, from: ctx.sampleRate, ring: new Float32Array(Math.ceil(ctx.sampleRate * 4)), total: 0, gap: rest, start: null, heard: 0, quiet: 0, floor: 0.003 };
+  node.port.onmessage = ({ data }) => hear(data);
+  $("mic").textContent = "Stop listening"; $("mic").classList.add("on");
+  $("advice").textContent = `Say “${goal().word}” and stretch the vowel.`;
+}
+function tail(seconds) {
+  const n = Math.min(Math.floor(seconds * mic.from), mic.ring.length, mic.total), out = new Float32Array(n);
+  for (let i = 0; i < n; i++) out[i] = mic.ring[(mic.total - n + i) % mic.ring.length];
+  return out;
+}
+function hear(block) {
+  if (!mic) return;
+  for (const x of block) mic.ring[mic.total++ % mic.ring.length] = x;
+  if (playing || mode !== "say" || mic.total < mic.from * 0.1) return;
+  const x = resample(tail((SIZE + 40) / RATE), mic.from).slice(-SIZE);
+  if (x.length < SIZE) return;
+  const f = listen(x), now = mic.total / mic.from, step = block.length / mic.from;
+  const loud = f.loudness > Math.max(0.004, mic.floor * 3) && f.voicing > 0.6;
+  if (!loud) mic.floor += (Math.min(f.loudness, 0.05) - mic.floor) * 0.03;
+  if (loud) {
+    const { gap } = net.run(f.bands);
+    mic.start ??= now; mic.heard += step; mic.quiet = 0;
+    mic.gap = blend(mic.gap, gap, 0.3);
+    show(mic.gap, 1); drawDots(scoreOf(mic.gap)); hearing(f.bands);
+  } else if (mic.start !== null) {
+    mic.quiet += step;
+    if (mic.quiet > 0.3) {
+      const long = Math.min(3.6, now - mic.start + 0.15), enough = mic.heard > 0.04;
+      mic.start = null; mic.heard = 0;
+      if (enough) judge(resample(tail(long), mic.from)); else { drawDots(); $("advice").textContent = `That was very short. Stretch the vowel in “${goal().word}”.`; }
+    }
+  } else if (!last) { mic.gap = blend(mic.gap, rest, 0.08); show(mic.gap); }
+}
+
+/* Move the mouth */
+let mouth = { ...REST }, voice = null, waiting = 0;
+const words = { iy: "sheep", ih: "ship", eh: "bed", ae: "bad", ah: "cop", uh: "cup", uw: "two", er: "bird", aw: "dog" };
+const presets = {
+  sheep: { bodyAt: 0.72, bodyUp: 1.0, lips: 1.2 }, bad: { bodyAt: 0.3, bodyUp: 0.5, lips: 1.6 },
+  cop: { bodyAt: 0.22, bodyUp: 0.9, lips: 1.6 }, two: { bodyAt: 0.6, bodyUp: 1.05, lips: 0.35, push: 1 },
+};
+const pitch = () => 120 * (17 / mouth.length) ** 1.9;
+function drawMouth() {
+  waiting = 0;
+  const gap = gaps(mouth), f0 = pitch(), amps = harmonics(gap, mouth.length + mouth.push, f0);
+  voice?.port.postMessage({ amps, f0 });
+  const guess = net.run(listen(render(amps, f0, SIZE, RATE)).bands).gap;
+  head.draw({ gap, guess, loud: voice ? 1 : 0 });
+  let miss = 0;
+  for (let i = 6; i < 40; i++) miss += (Math.abs(gap[i] - guess[i]) * 10) / 34;
+  $("reading").textContent = `From the sound alone, the network places this near the vowel in “${words[vowels.nearest(guess)]}”, ${miss.toFixed(1)} mm off on average.`;
+  $("lips").value = mouth.lips; $("tip").value = mouth.tipUp; $("size").value = mouth.length;
+}
+const later = () => { waiting ||= requestAnimationFrame(drawMouth); };
+async function toggleSound() {
+  if (voice) { voice.disconnect(); voice = null; $("sound").textContent = "Play the sound"; $("sound").classList.remove("on"); return; }
+  const ctx = context();
+  await ctx.audioWorklet.addModule("js/voice.js");
+  voice = new AudioWorkletNode(ctx, "voice", { numberOfInputs: 0, outputChannelCount: [1] });
+  voice.connect(ctx.destination);
+  $("sound").textContent = "Stop the sound"; $("sound").classList.add("on"); drawMouth();
+}
+function drag(e) {
+  if (mode !== "move" || !e.buttons) return;
+  const p = head.locate(e);
+  if (!p) return;
+  if (p.s > 0.93) mouth.lips = Math.min(1.7, Math.max(0.15, p.gap));
+  else {
+    const up = 1.25 - p.gap, s = Math.min(0.84, p.s);
+    if (up >= 0) { mouth.bodyAt = Math.min(0.8, Math.max(0.15, s)); mouth.bodyUp = Math.min(1.2, up); }
+    else { mouth.bodyAt = Math.min(0.8, Math.max(0.15, s > 0.5 ? s - 0.475 : s + 0.475)); mouth.bodyUp = Math.min(1.2, -up); }
+  }
+  later();
+}
+$("practise").addEventListener("pointerdown", (e) => { if (e.target.id === "practise") { e.target.setPointerCapture(e.pointerId); drag(e); } });
+$("practise").addEventListener("pointermove", (e) => { if (e.target.id === "practise") drag(e); });
+
+const KEYS = {
+  say: '<span><i></i>Estimated articulation</span><span><i class="line"></i>Target</span>',
+  move: '<span><i></i>The shape you set</span><span><i class="dots"></i>The network’s estimate</span>',
+};
+function open(name) {
+  mode = name; head.locked = name === "move"; stop();
+  if (voice) toggleSound();
+  for (const m of ["say", "move"]) { $(m).hidden = m !== name; $(`tab-${m}`).setAttribute("aria-pressed", m === name); }
+  $("practise").classList.toggle("shaping", name === "move");
+  $("key").innerHTML = head.view ? KEYS[name] : "3D graphics are turned off in this browser, so the head is missing. The coach still works.";
+  name === "move" ? drawMouth() : reset();
+}
+$("tab-say").onclick = () => open("say"); $("tab-move").onclick = () => { if (mic) toggleMic(); open("move"); };
+$("mic").onclick = toggleMic; $("again").onclick = () => replay(0.4); $("sound").onclick = toggleSound;
+$("lips").oninput = (e) => { mouth.lips = +e.target.value; later(); };
+$("tip").oninput = (e) => { mouth.tipUp = +e.target.value; later(); };
+$("size").oninput = (e) => { mouth.length = +e.target.value; later(); };
+$("presets").append(...Object.entries(presets).map(([w, m]) => button(w, () => { mouth = { ...REST, length: mouth.length, ...m }; drawMouth(); })));
+
+figures({ net, results });
+open("say");
+story({ head, refs, net, onScene(name) {
+  const here = name === "practise";
+  if (!here) { if (mic) toggleMic(); if (voice) toggleSound(); stop(); }
+  head.locked = here && mode === "move";
+  if (here) mode === "move" ? drawMouth() : show(last?.gap ?? rest);
+} });
+head.ready.then(() => $("head").classList.add("ready"));

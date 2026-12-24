@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Contour: see how you speak</title>
+<meta name="description" content="A pronunciation coach that hears a vowel through an ordinary microphone and shows how your mouth made it, live, next to the shape you are aiming for.">
+<meta name="theme-color" content="#000000">
+<meta property="og:title" content="Contour: see how you speak">
+<meta property="og:description" content="A pronunciation coach that hears a vowel and shows how your mouth made it, live.">
+<meta property="og:image" content="https://contour-speech.vercel.app/cover.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="icon.svg">
+<link rel="preload" href="fonts/geist.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="modulepreload" href="vendor/three.js">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header id="top">
+  <a class="name" href="#top"><svg viewBox="0 0 64 64" aria-hidden="true"><defs><mask id="gap"><rect width="64" height="64" fill="#fff"/><path d="M32 70C16 60 14 40 22 28 31 15 45 21 48 30 50 35 58 36 70 34" fill="none" stroke="#000" stroke-width="5.5"/></mask><clipPath id="low"><path d="M32 70C16 60 14 40 22 28 31 15 45 21 48 30 50 35 58 36 70 34V70Z"/></clipPath></defs><g mask="url(#gap)"><circle cx="32" cy="32" r="29" fill="#fff"/><circle cx="32" cy="32" r="29" fill="#ff4d5e" clip-path="url(#low)"/></g></svg> Contour</a>
+  <nav>
+    <a href="#why">Why</a>
+    <a href="#method">How it works</a>
+    <a href="#results">Results</a>
+    <a href="https://github.com/nolanyang27/contour">GitHub</a>
+  </nav>
+  <a class="pill" href="#practise">Try it</a>
+</header>
+
+<canvas id="head" role="img" aria-label="A polished glass head. It opens to show the tongue, jaw and lips moving to the shape of the current vowel."></canvas>
+
+<div id="line" aria-hidden="true"><i></i></div>
+
+<main>
+  <section class="scene hero" data-scene="hero">
+    <h1><span>See how</span> <span>you speak.</span></h1>
+    <div>
+      <p class="lead">Contour is an <b>AI pronunciation coach</b>. It listens to a vowel through your microphone, estimates the shape your mouth made, and shows you what to change.</p>
+      <div class="row"><a class="main" href="#practise">Start speaking</a><a class="quiet" href="#story">See how it works</a></div>
+    </div>
+  </section>
+
+  <section class="scene" id="story" data-scene="shape">
+    <div>
+      <h2>Every vowel is a shape.</h2>
+      <p class="lead">Your voice box makes <b>one buzz</b>. The space between the tongue and the roof of the mouth turns it into <b class="you" id="now">sheep</b>.</p>
+    </div>
+  </section>
+  <section class="scene" data-scene="pair">
+    <div>
+      <h2>Five millimetres separate “sheep” from “ship”.</h2>
+      <p class="lead">That is the <b>largest difference</b> between the two shapes in our model. It is hard to hear in a second language, and impossible to see in a mirror.</p>
+      <p class="legend"><span><i></i>ship</span><span><i class="line"></i>sheep</span></p>
+    </div>
+  </section>
+  <section class="scene right" data-scene="sound">
+    <div>
+      <h2>Contour works backwards from the sound.</h2>
+      <p class="lead">The columns of light are what the network hears: the loudness of <b>48 frequency bands</b>. From those alone it draws the <b class="guess">dotted line</b>. The coral shape is the true answer, known because this voice is simulated.</p>
+    </div>
+  </section>
+
+  <section class="scene practise" id="practise" data-scene="practise">
+    <div id="panel">
+      <div class="tabs" role="group" aria-label="Mode">
+        <button id="tab-say" aria-pressed="true">Practise</button>
+        <button id="tab-move" aria-pressed="false">Explore the model</button>
+      </div>
+      <div id="say">
+        <div id="pairs" role="group" aria-label="Word pair"></div>
+        <div id="words" role="group" aria-label="Word to practise"></div>
+        <div id="track" aria-hidden="true"><i id="goal"></i><div id="dots"></div></div>
+        <p id="advice" role="status"></p>
+        <canvas id="ear" aria-hidden="true"></canvas>
+        <div class="row">
+          <button id="mic" class="main">Start speaking</button>
+          <button id="again" class="quiet" hidden>Replay slowly</button>
+        </div>
+        <div id="strangers" class="row"></div>
+      </div>
+      <div id="move" hidden>
+        <p>Drag inside the mouth to reshape it. The sound is computed from that shape by an acoustic simulation. The dotted line is the network’s estimate, made from the sound alone.</p>
+        <div id="presets" role="group" aria-label="Start from a vowel"></div>
+        <label>Lip opening <input id="lips" type="range" min="0.15" max="1.7" step="0.01"></label>
+        <label>Tongue tip <input id="tip" type="range" min="0" max="1.2" step="0.01"></label>
+        <label>Speaker size <input id="size" type="range" min="12.5" max="18.5" step="0.1"></label>
+        <p id="reading" role="status"></p>
+        <div class="row"><button id="sound" class="main">Play the sound</button></div>
+      </div>
+    </div>
+    <p id="key"></p>
+  </section>
+</main>
+
+<div id="page">
+  <article id="why">
+    <h2>Being understood opens doors.</h2>
+    <p class="intro">Contour started with grandparents who found English hard to learn. Reading and writing can be corrected on paper. With pronunciation, a learner hears that something is off, but not what to do about it.</p>
+    <dl>
+      <div><dt>27.4 million</dt><dd>people in the United States have limited English proficiency, about 8% of residents aged five and over. <a href="https://www.migrationpolicy.org/data-tool/limited-english-proficient-persons">Migration Policy Institute, 2025</a></dd></div>
+      <div><dt>39%</dt><dd>higher median pay for full-time workers who are proficient in English, compared with those who aren’t. <a href="https://www.brookings.edu/articles/six-questions-about-the-limited-english-proficient-lep-workforce/">Brookings, 2014</a></dd></div>
+      <div><dt>86 studies</dt><dd>of pronunciation teaching, taken together, show a large average benefit. It can be taught. <a href="https://eric.ed.gov/?id=EJ1067987">Lee, Jang and Plonsky, 2015</a></dd></div>
+    </dl>
+    <p class="note">Laboratories already show learners their own tongue with ultrasound. A 2018 review found early results promising but mixed, and most of the studies had ten learners or fewer, partly because the equipment is hard to share. <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC8276941/">Bliss, Abel and Gick, 2018</a></p>
+  </article>
+
+  <article id="method">
+    <h2>Trained on physics first, then on people.</h2>
+    <p class="intro">Recordings of speech are easy to find. Recordings that also show the inside of the mouth are not. So Contour starts with a simulation, where the right answer is always known.</p>
+    <ol>
+      <li><canvas data-figure="simulate" role="img" aria-label="Forty different simulated tongue shapes"></canvas><div><h3>Simulate a voice</h3><p>A mouth is modelled as 44 short tubes, and acoustics gives the exact sound each shape would make. We generated 589,824 shapes, from child-sized to adult-sized. These are drawn live from the same simulator.</p></div></li>
+      <li><canvas data-figure="invert" role="img" aria-label="A simulated tongue shape and the network's estimate of it from sound"></canvas><div><h3>Learn to invert it</h3><p>A neural network hears the sound and recovers the shape, through random pitches, microphones and background noise. On new simulated shapes it is off by <b id="simerr"></b> on average. Always guessing the average shape is off by <b id="simbase"></b>.</p></div></li>
+      <li><canvas data-figure="adapt" role="img" aria-label="2,053 dots, one for each volunteer"></canvas><div><h3>Adapt to real speakers</h3><p>Real recordings only come with the word that was said. We used 20 words from 2,053 volunteers, one dot each, to tie the network to real voices and microphones while keeping it consistent with the physics.</p></div></li>
+    </ol>
+  </article>
+
+  <article id="results">
+    <h2>Tested on <span id="speakers"></span> people it had never heard.</h2>
+    <p class="intro">Each recording is one second long, made by a volunteer on their own device. For each pair of vowels, Contour had to say which one it heard. Guessing would score 50%.</p>
+    <ul id="bars"></ul>
+    <p class="note">The thin mark on each bar is the 95% range. Because we made design choices while watching these scores, we retrained and tested once more on 486 different people: 80%, 82%, 90% and 91%. A fifth pair, the vowels of “stop” and “up”, reached only 60%, so the app doesn’t offer it.</p>
+    <div class="limits">
+      <h3>What it can’t do yet</h3>
+      <ul>
+        <li>It estimates from sound alone, and has not been checked against ultrasound or MRI of real speakers. The jaw, lips and tongue tip are animated to fit the estimate.</li>
+        <li>It covers four pairs of English vowels, with American targets, and no consonants yet.</li>
+        <li>We haven’t yet measured whether practising with it improves anyone’s pronunciation. It is for language learning, not medical or speech therapy use.</li>
+      </ul>
+    </div>
+  </article>
+
+</div>
+
+<section class="scene close" id="close" data-scene="close">
+  <div>
+    <h2>Say something.</h2>
+    <p class="lead">It runs in your browser. There is no account, and no audio leaves your device.</p>
+    <div class="row"><a class="main" href="#practise">Start speaking</a><a class="quiet" href="https://github.com/nolanyang27/contour">Read the code</a></div>
+  </div>
+</section>
+
+  <footer>
+    <a class="name" href="#top"><svg viewBox="0 0 64 64" aria-hidden="true"><defs><mask id="gap2"><rect width="64" height="64" fill="#fff"/><path d="M32 70C16 60 14 40 22 28 31 15 45 21 48 30 50 35 58 36 70 34" fill="none" stroke="#000" stroke-width="5.5"/></mask><clipPath id="low2"><path d="M32 70C16 60 14 40 22 28 31 15 45 21 48 30 50 35 58 36 70 34V70Z"/></clipPath></defs><g mask="url(#gap2)"><circle cx="32" cy="32" r="29" fill="#fff"/><circle cx="32" cy="32" r="29" fill="#ff4d5e" clip-path="url(#low2)"/></g></svg> Contour</a>
+    <div>
+      <p>Built by Nolan Yang for FRONTIER//26.</p>
+      <p>Real voices: <a href="https://arxiv.org/abs/1804.03209">Speech Commands</a> (Warden, 2018, CC BY 4.0). Vowel measurements: <a href="https://doi.org/10.1121/1.411872">Hillenbrand et al., 1995</a>. Face: 3D head scan by Lee Perry-Smith, <a href="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0</a>, reshaped. Jaw and teeth: <a href="https://doi.org/10.1093/nar/gkn613">BodyParts3D</a>, © The Database Center for Life Science, licensed under <a href="https://creativecommons.org/licenses/by-sa/2.1/jp/deed.en">CC BY-SA 2.1 Japan</a>, cut and simplified. The tongue and soft tissue are our own.</p>
+      <p>Written with the help of Claude, an AI assistant by Anthropic.</p>
+    </div>
+  </footer>
+<noscript>Contour needs JavaScript to listen and draw.</noscript>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>

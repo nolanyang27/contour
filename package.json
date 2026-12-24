@@ -1,0 +1,11 @@
+{
+  "name": "contour",
+  "version": "1.0.0",
+  "private": true,
+  "description": "A pronunciation coach that shows what your mouth is doing",
+  "type": "module",
+  "scripts": {
+    "start": "python3 -m http.server 8000 --directory web",
+    "test": "node --test tests/*.test.js"
+  }
+}

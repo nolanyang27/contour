@@ -1,0 +1,85 @@
+// A few thousand points that carry one scene into the next. The graphics card moves them: each point
+// knows its place in the head, in the burst, in the stream of air and in the bars, and blends them.
+import * as T from "../vendor/three.js";
+import { uniforms } from "./materials.js";
+import { clamp, gapAt, mix, wallAt } from "./tract.js";
+
+const PATH = 24, BANDS = 48;
+
+export class Particles {
+  constructor(count) {
+    const home = new Float32Array(count * 3), seed = new Float32Array(count * 4);
+    for (let i = 0; i < count; i++) {
+      // inside the skull, denser towards the shell
+      const up = Math.random() * 2 - 1, turn = Math.random() * 2 * Math.PI, r = Math.random() ** 0.45, flat = Math.sqrt(1 - up * up);
+      home.set([-1.0 + 7.6 * r * flat * Math.cos(turn), 9.6 + 5.2 * r * up, 6.0 * r * flat * Math.sin(turn)], i * 3);
+      for (let k = 0; k < 4; k++) seed[i * 4 + k] = Math.random();
+    }
+    const g = new T.BufferGeometry();
+    g.setAttribute("position", new T.BufferAttribute(home, 3)); g.setAttribute("seed", new T.BufferAttribute(seed, 4));
+    this.path = Array.from({ length: PATH }, () => new T.Vector4()); this.bands = new Float32Array(BANDS);
+    this.uniforms = {
+      time: uniforms.time, voice: uniforms.voice, path: { value: this.path }, bands: { value: this.bands }, box: { value: new T.Vector4(12.6, -7.6, 11.5, 5.2) },
+      burst: { value: 0 }, flow: { value: 0 }, bars: { value: 0 }, tall: { value: 900 }, text: { value: new T.Vector4(9, 9, 9, 9) },
+    };
+    this.mesh = new T.Points(g, new T.ShaderMaterial({
+      transparent: true, depthWrite: false, depthTest: false, blending: T.AdditiveBlending, uniforms: this.uniforms,
+      vertexShader: `
+        attribute vec4 seed; uniform float time, voice, burst, flow, bars, tall; uniform vec4 path[${PATH}], box, text; uniform float bands[${BANDS}];
+        varying vec4 tint;
+        const vec3 WHITE = vec3(0.82, 0.88, 1.0), WARM = vec3(1.0, 0.42, 0.36);
+        // points do not all leave at once
+        float late(float w) { return smoothstep(seed.w * 0.45, seed.w * 0.45 + 0.55, w); }
+        void main() {
+          float size = mix(0.05, 0.13, seed.z * seed.z), light = 0.55; vec3 p = position, color = mix(WHITE, WARM, step(0.72, seed.y));
+          // drifting around inside the head
+          float a = time * mix(0.10, 0.28, seed.x) * (1.0 + 0.5 * voice), c = cos(a), s = sin(a); vec3 q = p - vec3(-1.0, 9.6, 0.0);
+          q.xz = mat2(c, s, -s, c) * (q.xz * vec2(0.79, 1.0)) * vec2(1.27, 1.0); q *= 1.0 + 0.05 * sin(time * 1.3 + seed.w * 6.3) + 0.08 * voice * sin(time * 14.0 + length(q));
+          p = q + vec3(-1.0, 9.6, 0.0); light *= 0.6 + 0.4 * sin(time * 1.7 + seed.y * 40.0);
+
+          // carried by the air: from the voice box to the lips, then out
+          float f = late(flow), along = fract(seed.x + time * mix(0.10, 0.17, seed.y)) * 1.7, k = clamp(along, 0.0, 1.0) * ${(PATH - 1).toFixed(1)};
+          vec4 here = mix(path[int(k)], path[min(int(k) + 1, ${PATH - 1})], fract(k)); float side = (seed.z * 2.0 - 1.0) * 0.72, out1 = max(0.0, along - 1.0);
+          vec3 air = vec3(here.xy + here.zw * side, 0.12);
+          float fan = side * 0.85 + 0.25 * sin(time * 2.0 + seed.w * 6.3);
+          air += vec3(out1 * 13.0, out1 * 13.0 * fan * 0.62, (seed.w - 0.5) * out1 * 9.0);
+          float beat = 0.5 + 0.5 * sin(along * 46.0 - time * 16.0);
+          float airlight = smoothstep(0.0, 0.08, along) * smoothstep(1.7, 1.1, along) * mix(0.35, 1.0, beat) * (0.12 + 0.88 * min(1.0, voice * 1.4)) * step(seed.w, mix(0.16, 0.6, step(1.0, along))) * 0.75;
+          p = mix(p, air, f); light = mix(light, airlight, f); size = mix(size, mix(0.03, 0.07, seed.y), f); color = mix(color, vec3(1.0, 0.9, 0.87), f);
+
+          // stacked into the 48 bands that the network hears
+          float b = late(bars), column = floor(seed.x * ${BANDS}.0), level = bands[int(column)], h = seed.y;
+          vec3 bar = vec3(box.x + (column + 0.5 + (seed.z - 0.5) * 0.55) / ${BANDS}.0 * box.z, box.y + h * max(level, 0.03) * box.w, 0.0);
+          float stay = step(0.22, seed.w);
+          p = mix(p, bar, b * stay); light = mix(light, 0.12 + 0.6 * h * level + 0.25 * level, b * stay); size = mix(size, 0.06, b * stay); color = mix(color, mix(WHITE, vec3(1.0, 0.62, 0.6), level * h), b * stay);
+
+          // thrown outwards between scenes, and a few points that always float in the room
+          float dust = step(seed.w, 0.05), w = max(late(burst), dust);
+          vec3 way = normalize(vec3(sin(seed.x * 91.7), sin(seed.y * 57.3), sin(seed.z * 73.1)) + 0.001);
+          vec3 far = vec3(4.0, 0.0, 0.0) + way * mix(7.0, 34.0, seed.x) + 0.9 * sin(time * 0.4 + seed.yzx * 6.3);
+          p = mix(p, far, w); light = mix(light, 0.5, w); size = mix(size, mix(0.07, 0.3, seed.y * seed.y * seed.y), w);
+
+          vec4 m = modelViewMatrix * vec4(p, 1.0); gl_Position = projectionMatrix * m;
+          float px = size * 2.6 * projectionMatrix[1][1] * tall / max(1.0, -m.z); gl_PointSize = clamp(px, 1.0, 60.0);
+          // keep the words readable: dim whatever drifts behind them
+          vec2 at = gl_Position.xy / gl_Position.w, off = max(max(text.xy - at, at - text.zw), 0.0);
+          light *= mix(1.0, 0.16, (1.0 - smoothstep(0.0, 0.12, length(off))) * (1.0 - b * stay * (1.0 - w)));
+          tint = vec4(color, light * min(1.0, 26.0 / (px + 8.0)) * smoothstep(2.0, 14.0, -m.z));
+        }`,
+      fragmentShader: "varying vec4 tint; void main() { float d = 1.0 - min(1.0, 2.0 * length(gl_PointCoord - 0.5)); gl_FragColor = vec4(tint.rgb * tint.a * (0.35 * d * d + smoothstep(0.45, 0.8, d)), 1.0); }",
+    }));
+    this.mesh.frustumCulled = false; this.mesh.renderOrder = 6;
+  }
+
+  /** Keeps the stream of air inside the current mouth. */
+  follow(gap) {
+    this.path.forEach((point, i) => {
+      const s = mix(0.02, 1, i / (PATH - 1)), w = wallAt(s), half = clamp(gapAt(gap, s), 0.1, 2.4) / 2;
+      point.set(w.x + w.nx * half, w.y + w.ny * half, w.nx * half, w.ny * half);
+    });
+  }
+  hear(bands) {
+    const top = Math.max(...bands), low = Math.min(...bands);
+    this.bands.forEach((old, i) => { this.bands[i] = mix(old, (bands[i] - low) / (top - low || 1), 0.35); });
+  }
+}
