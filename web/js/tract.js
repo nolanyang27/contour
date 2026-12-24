@@ -33,7 +33,7 @@ export function even(p, n) {
   return out;
 }
 
-const PATH = [[0.75, -6.3], [0.5, -5.5], [0.3, -4.4], [0.24, -3.0], [0.24, -1.6], [0.34, -0.6], [0.78, 0.02], [1.6, 0.42], [2.6, 0.56], [3.7, 0.5], [5.0, 0.52], [6.1, 0.36], [6.9, -0.06], [7.45, -0.6], [8.0, -1.0], [8.5, -1.32], [9.0, -1.22], [9.5, -1.2]];
+const PATH = [[-0.35, -6.6], [-0.05, -5.6], [0.14, -4.4], [0.24, -3.2], [0.32, -2.0], [0.56, -0.98], [1.12, -0.2], [2.0, 0.26], [3.0, 0.5], [4.1, 0.62], [5.2, 0.6], [6.15, 0.36], [6.9, -0.08], [7.45, -0.6], [8.0, -1.0], [8.5, -1.32], [9.0, -1.22], [9.5, -1.2]];
 export const FINE = 180;
 export const wall = (() => {
   const p = even(curve(PATH), FINE), out = p.map(([x, y], i) => {
@@ -60,18 +60,28 @@ export function jawAngle(gap) {
   const lips = Math.min(1.8, gapAt(gap, 0.985)), front = Math.min(2.2, gapAt(gap, 0.76));
   return clamp(0.1 + 0.42 * lips + 0.3 * (front - 0.5), 0.05, 1.35) / 8.6;
 }
+/** How far below the roof the tongue is drawn. Narrow places are drawn a little narrower, so that the vowel is easy to read. */
+const TIGHT = 0.2;
+export const drawn = (gap) => (0.95 * gap * gap) / (gap + TIGHT);
+/** The gap that is drawn this far below the roof. */
+export const undrawn = (depth) => (depth + Math.sqrt(depth * depth + 3.8 * TIGHT * depth)) / 1.9;
 /** Top of the tongue as `n + 1` points from the root to the tip. */
 export function surface(gap, n = 72, from = ROOT) {
   const jaw = jawAngle(gap), raw = [];
   for (let i = 0; i <= n; i++) {
-    const s = mix(from, TIP, i / n), p = wallAt(s), d = clamp(gapAt(gap, s), 0.05, 2.7) * 0.95;
+    const s = mix(from, TIP, i / n), p = wallAt(s), d = Math.max(0.17, drawn(clamp(gapAt(gap, s), 0.05, 2.7)));
     const q = [p.x + p.nx * d, p.y + p.ny * d];
     raw.push(q);
   }
   // The blade runs down to rest behind the lower teeth, however open the front of the mouth is.
-  const k = Math.round(n * 0.84), hold = raw[k], low = Math.max(raw[n][1], hold[1] - 1.15), [reach] = swing([7.45, clamp(low, -2.4, -1.2)], jaw);
-  const tip = [Math.min(raw[n][0] + 0.25, low < -0.9 ? reach : reach + 0.25), low];
-  for (let i = k + 1; i <= n; i++) { const t = (i - k) / (n - k); raw[i] = [0, 1].map((c) => mix(raw[i][c], mix(hold[c], tip[c], c ? t ** 1.5 : t), smooth(0, 0.5, t))); }
-  for (let r = 0; r < 4; r++) for (let i = 1; i < n; i++) raw[i] = [0, 1].map((c) => (raw[i - 1][c] + 2 * raw[i][c] + raw[i + 1][c]) / 4);
+  const k = Math.round(n * 0.79), hold = raw[k], low = clamp(Math.min(raw[n][1], hold[1] - 0.75), -2.3, -1.45), [reach] = swing([7.62, low], jaw);
+  const tip = [reach, low];
+  for (let i = k + 1; i <= n; i++) { const t = (i - k) / (n - k); raw[i] = [0, 1].map((c) => mix(raw[i][c], mix(hold[c], tip[c], c ? t ** 1.3 : t), smooth(0, 0.5, t))); }
+  // smooth it, then give back the height of the arch that smoothing takes away
+  const calm = (line) => { for (let r = (n / 72) ** 2 * 110; r > 0; r--) for (let i = 1; i < n; i++) { const [a, b, c] = [line[i - 1], line[i], line[i + 1]]; line[i] = [(a[0] + 2 * b[0] + c[0]) / 4, (a[1] + 2 * b[1] + c[1]) / 4]; } return line; };
+  const rough = raw.map((p) => [...p]); calm(raw);
+  calm(rough.map((p, i) => [p[0] - raw[i][0], p[1] - raw[i][1]])).forEach((d, i) => { raw[i][0] += d[0]; raw[i][1] += d[1]; });
+  // never through the lower front teeth, wherever the jaw has taken them
+  for (const p of raw) { const [bx, by] = swing(p, -jaw), stop = 7.72 - 0.42 * smooth(-1.2, -2.4, by); if (by < -1.0 && bx > stop) [p[0], p[1]] = swing([stop, by], jaw); }
   return even(raw, n);
 }
