@@ -56,7 +56,7 @@ export class Particles {
           float b = late(bars), column = floor(seed.x * ${BANDS}.0), level = bands[int(column)] * mix(0.5, 1.0, voice), h = fract(seed.y + time * (0.05 + 0.12 * seed.z));   // the points keep climbing
           vec3 bar = vec3(box.x + (column + 0.5 + (seed.z - 0.5) * 0.55) / ${BANDS}.0 * box.z, box.y + h * max(level, 0.03) * box.w, 0.0);
           float stay = step(0.22, seed.w);
-          p = mix(p, bar, b * stay); light = mix(light, (0.12 + 0.6 * h * level + 0.25 * level) * smoothstep(0.0, 0.06, h) * smoothstep(1.0, 0.94, h), b * stay) * (1.0 - 0.7 * sin(3.1416 * b) * stay); size = mix(size, 0.06, b * stay); color = mix(color, mix(metal, ROSE, 0.5 * level * h), b * stay);
+          p = mix(p, bar, b * stay); light = mix(light, (0.22 + 0.7 * h * level + 0.4 * level) * smoothstep(0.0, 0.06, h) * smoothstep(1.0, 0.94, h), b * stay) * (1.0 - 0.7 * sin(3.1416 * b) * stay); size = mix(size, 0.085 * mix(1.0, grand, 0.5), b * stay); color = mix(color, mix(metal, ROSE, 0.5 * level * h), b * stay);
 
           // between scenes they leave the head and circle it in a wide tilted ring; a few always float in the room
           float dust = step(seed.w, 0.07), w = max(late(burst), dust), ring = mix(11.0, 19.0, sqrt(seed.y)), way1 = 6.2832 * seed.x + time * 0.12 + 2.2 * w;

@@ -192,8 +192,8 @@ function drag(e) {
   }
   later();
 }
-$("practice").addEventListener("pointerdown", (e) => { if (e.target.id === "practice") { e.target.setPointerCapture(e.pointerId); drag(e); } });
-$("practice").addEventListener("pointermove", (e) => { if (e.target.id === "practice") drag(e); });
+$("practice").addEventListener("pointerdown", (e) => { if (!e.target.closest("#panel")) { e.currentTarget.setPointerCapture(e.pointerId); drag(e); } });
+$("practice").addEventListener("pointermove", (e) => { if (!e.target.closest("#panel")) drag(e); });
 
 const KEYS = {
   say: '<span><i></i>Your tongue</span><span><i class="line"></i>Aim here</span>',

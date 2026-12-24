@@ -12,18 +12,18 @@ const SCENES = {
   hero: { x: 0, y: 2.2, size: 32, yaw: 1.12, warmth: 1 },
   shape: { x: 4.6, y: -0.9, size: 15.5, right: 0.2, yaw: 0.42, ...INSIDE },
   pair: { x: 4.6, y: -0.7, size: 13.5, right: 0.22, yaw: 0.2, ...INSIDE },
-  sound: { x: 8.5, y: -1.2, size: 17, right: -0.12, yaw: 0.3, ...INSIDE, bars: 1 },
+  sound: { x: 8.5, y: -1.6, size: 18, right: -0.13, yaw: 0.3, ...INSIDE, bars: 1 },
   practice: { x: 4.0, y: -0.9, size: 15.5, right: 0.24, yaw: 0.36, ...INSIDE },
   close: { x: 0, y: 4.6, size: 44, down: -0.19, yaw: Math.PI / 2, warmth: 1.2 },
 };
 /** On a phone the picture stands above the words. These are the parts of it that must be seen: left, right, bottom and top in cm. */
 const SEEN = {
   hero: [-8.5, 9.5, -9.5, 12], shape: [-2.5, 11, -6.8, 5], pair: [-1.5, 10.5, -5.8, 4],
-  sound: [-4, 14, -13.6, 4], practice: [-1.8, 10.8, -6.2, 4.2], close: [-9.5, 9.5, -10.5, 12],
+  sound: [-4, 14, -15, 3.6], practice: [-1.8, 10.8, -6.2, 4.2], close: [-9.5, 9.5, -10.5, 12],
 };
 const REST_VIEW = { right: 0, down: 0, open: 0, focus: 0, flow: 0, bars: 0, burst: 0, lines: 1 };
 /** Where the bars of sound stand: left, bottom, width and height in cm. */
-const BARS = { wide: [12.6, -7.6, 11.5, 5.2], tall: [-3.5, -13.2, 17, 4.8] };
+const BARS = { wide: [11.6, -9.4, 14.6, 7], tall: [-3.9, -14.6, 17.8, 6.8] };
 /** How far the particles leave the head on the way into a scene. */
 const BURST = { shape: 0.9 };
 /** Share of a tall section in which its scene holds still. The rest of the scroll belongs to the move between scenes. */
@@ -31,6 +31,8 @@ const HOLD = 0.45;
 
 const stateOf = (name) => ({ ...REST_VIEW, ...SCENES[name], ...(phone.matches ? framed[name] : {}) });
 const framed = {};
+/** Starts and stops more softly than `smooth`. */
+const ease = (t) => t * t * t * (t * (6 * t - 15) + 10);
 const blend = (a, b, t) => Float32Array.from(a, (v, i) => v + (b[i] - v) * t);
 
 export function story({ head, refs, net, onScene }) {
@@ -43,8 +45,8 @@ export function story({ head, refs, net, onScene }) {
     const w = head.canvas.clientWidth, h = head.canvas.clientHeight, screen = scenes[0].querySelector("i.screen").offsetHeight;
     scenes.forEach((s, i) => {
       const [left, right, low, high] = SEEN[names[i]], top = names[i] === "close" ? 110 : 62;
-      const words = [...s.children].filter((c) => c.matches("div, h1")), end = Math.max(...words.map((c) => c.offsetTop + c.offsetHeight)), tall = end - Math.min(...words.map((c) => c.offsetTop));
-      const below = parseFloat(getComputedStyle(s).paddingBottom), bottom = Math.max(screen * 0.34, screen - tall - below + (s.matches(".hero, .close") ? 0 : names[i] === "practice" ? 30 : 60));
+      const words = names[i] === "practice" ? [document.getElementById("panel")] : [...s.children].filter((c) => c.matches("div, h1")), end = Math.max(...words.map((c) => c.offsetTop + c.offsetHeight)), tall = end - Math.min(...words.map((c) => c.offsetTop));
+      const below = names[i] === "practice" ? 0 : parseFloat(getComputedStyle(s).paddingBottom), bottom = Math.max(screen * 0.34, screen - tall - below + (s.matches(".hero, .close") ? 0 : names[i] === "practice" ? 30 : 60));
       const size = Math.max(((high - low) * h) / (bottom - top), ((right - left) * h) / w);
       framed[names[i]] = { x: (left + right) / 2, y: (low + high) / 2, size: size / Math.max(1, (0.62 * h) / w), right: 0, down: (top + bottom) / 2 / h - 0.5 };
     });
@@ -53,7 +55,7 @@ export function story({ head, refs, net, onScene }) {
   const measure = () => {
     if (phone.matches && head.view) fit();
     long = Math.max(1, document.documentElement.scrollHeight - innerHeight);
-    holds = scenes.map((s) => { const r = s.getBoundingClientRect(), slack = (Math.max(0, r.height - innerHeight) / 2) * (r.height > innerHeight * 1.5 ? HOLD : 1), mid = scrollY + r.top + r.height / 2 - innerHeight / 2; return [mid - slack, mid + slack]; });
+    holds = scenes.map((s) => { const r = s.getBoundingClientRect(), slack = (Math.max(0, r.height - innerHeight) / 2) * (r.height > innerHeight * 1.5 && s.dataset.scene !== "practice" ? HOLD : 1), mid = scrollY + r.top + r.height / 2 - innerHeight / 2; return [mid - slack, mid + slack]; });
     const r = page.getBoundingClientRect(); cover = [scrollY + r.top, scrollY + r.bottom - innerHeight];
   };
   /** Moves the camera to where the (smoothed) scroll position is. */
@@ -66,17 +68,18 @@ export function story({ head, refs, net, onScene }) {
 
     let i = holds.findLastIndex(([start]) => start <= at.y); if (i < 0) i = 0;
     const from = names[i], next = names[i + 1], t = next ? clamp((at.y - holds[i][1]) / (holds[i + 1][0] - holds[i][1]), 0, 1) : 0;
-    const name = t > 0.55 ? next : from, a = stateOf(from), b = next ? stateOf(next) : a, view = {};
+    const name = t > (next === "practice" ? 0.7 : 0.55) ? next : from, a = stateOf(from), b = next ? stateOf(next) : a, view = {};
     if (next === "close") Object.assign(view, t < 0.5 ? a : { ...b, burst: calm ? 0 : 1 - smooth(0.75, 1, t) });  // hidden behind the page in between
     else {
-      for (const k in a) view[k] = mix(a[k], b[k], smooth(0, 1, t));
-      view.open = mix(a.open, b.open, smooth(0.1, 0.85, t));
+      for (const k in a) view[k] = mix(a[k], b[k], ease(t));
+      if (from === "sound") view.bars = 1 - smooth(0, 0.6, t);       // the sound lets go first, then the camera arrives
+      view.open = mix(a.open, b.open, smooth(0.05, 1, t));
       view.lines = 1 - smooth(0, 0.3, t) * (1 - smooth(0.7, 1, t));
       view.burst = (BURST[next] ?? 0) * Math.sin(Math.PI * smooth(0, 1, t)) ** 2;
     }
     if (calm) Object.assign(view, stateOf(name));
     head.wantYaw = view.yaw; head.frame(view, jump);
-    const words = scenes[names.indexOf(name)].querySelector(".lead, #say, #move").parentElement, quiet = name === from ? 1 - smooth(0.2, 0.5, t) : smooth(0.6, 0.9, t);
+    const words = scenes[names.indexOf(name)].querySelector(".lead, #say").parentElement, quiet = name === from ? 1 - smooth(0.2, 0.5, t) : smooth(0.6, 0.9, t);
     head.place({ words: words.getBoundingClientRect(), bars: phone.matches ? BARS.tall : BARS.wide, quiet });
     if (name !== scene) {
       scene = name; guess = null; head.owner = name === "practice" ? "app" : "story";

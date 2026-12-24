@@ -10,7 +10,7 @@ import { mix, smooth, surface, undrawn, wall } from "./tract.js";
 
 const BLUE = "#5b9dff", PHONE = matchMedia("(max-width: 860px)").matches;
 /** Where the cut stands, in cm, from closed (0) to open (1). It passes the ear quickly, so that nobody sees half an ear. */
-const sweep = (t) => 14 - 11 * smooth(0, 0.62, t) - 11 * smooth(0.5, 0.72, t) - 8 * smooth(0.65, 1, t);
+const sweep = (t) => 14 - 10 * smooth(0, 0.6, t) - 12 * smooth(0.34, 0.86, t) - 8 * smooth(0.6, 1, t);
 
 /** Used where 3D graphics are switched off: the words, dots and advice still work without the picture. */
 const PLAIN = { canvas: null, ready: Promise.resolve(), draw() {}, frame() {}, place() {}, locate: () => null };
@@ -54,7 +54,7 @@ export class Head {
   build() {
     this.mouth = new Mouth(); this.scene.add(this.mouth.group);
     this.goal = new Glow(BLUE, 80); this.guess = new Glow("#a9ccff", 80, { dashed: true });
-    this.air = new Particles(PHONE ? 2600 : 5200);
+    this.air = new Particles(PHONE ? 3400 : 7000);
     this.scene.add(this.goal.mesh, this.guess.mesh, backdrop(), this.air.mesh);
   }
   /** Lets people turn the head: drag sideways anywhere that is not a control. It keeps turning a little when let go. */
