@@ -8,8 +8,8 @@ export const PAIRS = [
 
 // Parts of the mouth a learner can feel, as ranges of tubes, and what to do when the passage is too wide or too narrow there.
 const REGIONS = [
-  { from: 10, to: 20, wide: "Draw the back of the tongue towards the throat.", narrow: "Bring the whole tongue forward, away from the throat." },
-  { from: 28, to: 37, wide: "Raise the tongue further forward, towards the roof of the mouth.", narrow: "Lower the front of the tongue a little." },
+  { from: 10, to: 20, wide: "Draw the back of the tongue toward the throat.", narrow: "Bring the whole tongue forward, away from the throat." },
+  { from: 28, to: 37, wide: "Raise the tongue further forward, toward the roof of the mouth.", narrow: "Lower the front of the tongue a little." },
   { from: 42, to: 44, wide: "Bring the lips closer together.", narrow: "Open the mouth a little wider." },
 ];
 const mean = (g, { from, to }) => { let s = 0; for (let i = from; i < to; i++) s += g[i]; return s / (to - from); };
@@ -26,7 +26,7 @@ export function correction(gap, target, other, usual) {
 /** From this score on, a vowel counts as one word and not the other. The reference vowels themselves score 0.75 or more. */
 export const CLEAR = 0.7;
 
-/** `score` runs from 0 (the other word) to 1 (the word being practised). */
+/** `score` runs from 0 (the other word) to 1 (the word being practiced). */
 export function advise({ gap, target, other, usual, score, goal, rival }) {
   if (score > CLEAR) return `That reads as “${goal}”. Say it once more to confirm.`;
   const start = score < 1 - CLEAR ? `That reads as “${rival}”.` : `That falls between “${goal}” and “${rival}”.`;

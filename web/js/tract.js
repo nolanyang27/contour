@@ -1,4 +1,4 @@
-// Where the vocal tract runs inside the scanned head, in centimetres (x towards the lips, y up).
+// Where the vocal tract runs inside the scanned head, in centimeters (x toward the lips, y up).
 // The upper wall is fixed: back of the throat, soft palate, hard palate, teeth, upper lip.
 // The model says how far below that wall the tongue sits at each point.
 import { TUBES } from "./mouth.js";

@@ -32,8 +32,8 @@ main { z-index: 3; }
 main :is(a, button, input, label), .close a { pointer-events: auto; }
 .scene { min-height: 100svh; padding: 6rem var(--pad) 4rem; display: grid; align-items: center; }
 .scene > div { width: min(36rem, 42vw); }
-.scene:not(.hero, .practise, .close) { min-height: 330svh; }
-.scene:not(.hero, .practise, .close) > div { position: sticky; top: 28svh; align-self: start; margin-top: 60svh; margin-bottom: 60svh; }
+.scene:not(.hero, .practice, .close) { min-height: 330svh; }
+.scene:not(.hero, .practice, .close) > div { position: sticky; top: 28svh; align-self: start; margin-top: 60svh; margin-bottom: 60svh; }
 .scene > * { transition: opacity .5s; }
 .scene:not(.on) > * { opacity: 0; }
 /* headings arrive word by word, then the lines under them */
@@ -79,8 +79,8 @@ h3 { font-size: 1.5rem; line-height: 1.2; font-weight: 600; letter-spacing: -.03
 .legend i.line, #key i.line { height: 3px; width: 1.5rem; border-radius: 2px; background: var(--aim); }
 #key i.dots { height: 4px; width: 1.5rem; border-radius: 0; background: radial-gradient(circle, #a9ccff 55%, transparent 60%) 0 0 / .5rem 4px; }
 
-/* practise */
-.practise { padding-top: 5.5rem; }
+/* practice */
+.practice { padding-top: 5.5rem; }
 #panel { display: grid; gap: 1.6rem; justify-items: start; }
 #say, #move { display: grid; gap: 1.3rem; width: 100%; }
 .tabs { display: inline-flex; border-radius: 99px; padding: 4px; background: rgb(38 38 42 / .75); }
@@ -109,7 +109,7 @@ label { display: grid; grid-template-columns: 7.5rem 1fr; align-items: center; g
 input[type=range] { appearance: none; height: 2px; background: #4a4a50; border-radius: 2px; width: 100%; margin: .8rem 0; }
 input[type=range]::-webkit-slider-thumb { appearance: none; width: 1.15rem; height: 1.15rem; border-radius: 50%; background: #fff; }
 input[type=range]::-moz-range-thumb { border: 0; width: 1.15rem; height: 1.15rem; border-radius: 50%; background: #fff; }
-.practise { position: relative; }
+.practice { position: relative; }
 #key { position: absolute; right: var(--pad); bottom: 2rem; font-size: .9375rem; }
 
 /* the rest of the page slides over the head */
@@ -157,8 +157,8 @@ footer ul { list-style: none; columns: 3 17rem; column-gap: 2.5rem; padding: .6r
   #line { display: none; }
   .scene:not(.close), .hero { grid-template-columns: 1fr; align-items: end; padding-bottom: 2.5rem; }
   .hero { align-content: end; gap: 0; } .hero > div { width: auto; }
-  .scene:not(.hero, .practise, .close) { min-height: 280svh; }
-  .scene:not(.hero, .practise, .close) > div { top: auto; bottom: 0; align-self: end; margin-top: 100svh; margin-bottom: 0; }
+  .scene:not(.hero, .practice, .close) { min-height: 280svh; }
+  .scene:not(.hero, .practice, .close) > div { top: auto; bottom: 0; align-self: end; margin-top: 100svh; margin-bottom: 0; }
   .scene.right:not(.hero) > div { justify-self: auto; top: auto; }
   .main, .quiet { padding: .75rem 1.3rem; }
   #pairs { gap: .3rem 1.1rem; } #pairs button { font-size: .9375rem; }
@@ -167,16 +167,18 @@ footer ul { list-style: none; columns: 3 17rem; column-gap: 2.5rem; padding: .6r
   h1 { font-size: clamp(3rem, min(17vw, 9.5svh), 5.5rem); }
   .scene h2 { font-size: clamp(1.9rem, min(10vw, 5.4svh), 3.6rem); } .scene .lead { margin-top: .9rem; font-size: clamp(1rem, 2.4svh, 1.1875rem); }
   .hero .row, .close .row { margin-top: 1.2rem; }
-  #panel { gap: 1rem; } #say, #move { gap: .9rem; }
+  #panel { gap: .6rem; } #say, #move, #free { gap: .55rem; }
+  .tabs button { padding: .3rem .9rem; } #track { height: 1.4rem; } .main, .quiet { padding: .6rem 1.15rem; }
   #words button { font-size: clamp(2.75rem, 15vw, 4.5rem); }
-  #advice, #reading { font-size: 1.0625rem; min-height: 3rem; }
-  #ear { height: 2rem; }
-  #key { right: auto; left: var(--pad); top: 4.5rem; bottom: auto; }
+  #advice, #reading { font-size: 1.0625rem; line-height: 1.3; min-height: 2.6em; }
+  #ear { display: none; }
+  #key { position: static; font-size: .875rem; }
   dl, #method li, #method li:nth-child(2), .limits { grid-template-columns: 1fr; }
   #method li:nth-child(2) canvas { order: 0; }
   #bars li { grid-template-columns: 1fr auto; } #bars .bar { grid-column: 1 / -1; grid-row: 2; }
   dt { font-size: 3.2rem; }
 }
+@media (max-width: 860px) { .scene.practice > div { padding-top: 2.2rem; padding-bottom: 1rem; background: linear-gradient(transparent, rgb(0 0 0 / .86) 2.2rem); } }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
 .shaping { pointer-events: auto; cursor: grab; touch-action: none; }
 .shaping:active { cursor: grabbing; }

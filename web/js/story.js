@@ -7,19 +7,19 @@ import { clamp, mix, smooth } from "./tract.js";
 const phone = matchMedia("(max-width: 860px)"), calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const SPEAK = [["iy", "sheep"], ["ae", "bad"], ["uw", "two"], ["aw", "dog"], ["er", "bird"]];
 const INSIDE = { open: 1, focus: 1, flow: 1, warmth: 0.55 };
-/** What each scene looks at (centre and height of the view in cm), and the state of the head there. */
+/** What each scene looks at (center and height of the view in cm), and the state of the head there. */
 const SCENES = {
   hero: { x: 0, y: 2.2, size: 32, yaw: 1.12, warmth: 1 },
   shape: { x: 4.6, y: -0.9, size: 15.5, right: 0.2, yaw: 0.42, ...INSIDE },
   pair: { x: 4.6, y: -0.7, size: 13.5, right: 0.22, yaw: 0.2, ...INSIDE },
   sound: { x: 8.5, y: -1.2, size: 17, right: -0.12, yaw: 0.3, ...INSIDE, bars: 1 },
-  practise: { x: 4.0, y: -0.9, size: 15.5, right: 0.24, yaw: 0.36, ...INSIDE },
+  practice: { x: 4.0, y: -0.9, size: 15.5, right: 0.24, yaw: 0.36, ...INSIDE },
   close: { x: 0, y: 4.6, size: 44, down: -0.19, yaw: Math.PI / 2, warmth: 1.2 },
 };
 /** On a phone the picture stands above the words. These are the parts of it that must be seen: left, right, bottom and top in cm. */
 const SEEN = {
   hero: [-8.5, 9.5, -9.5, 12], shape: [-2.5, 11, -6.8, 5], pair: [-1.5, 10.5, -5.8, 4],
-  sound: [-4, 14, -13.6, 4], practise: [-1.8, 10.8, -6.2, 4.2], close: [-9.5, 9.5, -10.5, 12],
+  sound: [-4, 14, -13.6, 4], practice: [-1.8, 10.8, -6.2, 4.2], close: [-9.5, 9.5, -10.5, 12],
 };
 const REST_VIEW = { right: 0, down: 0, open: 0, focus: 0, flow: 0, bars: 0, burst: 0, lines: 1 };
 /** Where the bars of sound stand: left, bottom, width and height in cm. */
@@ -42,9 +42,9 @@ export function story({ head, refs, net, onScene }) {
   const fit = () => {
     const w = head.canvas.clientWidth, h = head.canvas.clientHeight, screen = scenes[0].querySelector("i.screen").offsetHeight;
     scenes.forEach((s, i) => {
-      const [left, right, low, high] = SEEN[names[i]], top = { practise: 98, close: 110 }[names[i]] ?? 66;
+      const [left, right, low, high] = SEEN[names[i]], top = names[i] === "close" ? 110 : 62;
       const words = [...s.children].filter((c) => c.matches("div, h1")), end = Math.max(...words.map((c) => c.offsetTop + c.offsetHeight)), tall = end - Math.min(...words.map((c) => c.offsetTop));
-      const below = parseFloat(getComputedStyle(s).paddingBottom), bottom = Math.max(screen * 0.34, screen - tall - below + (s.matches(".hero, .close") ? 0 : 60));
+      const below = parseFloat(getComputedStyle(s).paddingBottom), bottom = Math.max(screen * 0.34, screen - tall - below + (s.matches(".hero, .close") ? 0 : names[i] === "practice" ? 30 : 60));
       const size = Math.max(((high - low) * h) / (bottom - top), ((right - left) * h) / w);
       framed[names[i]] = { x: (left + right) / 2, y: (low + high) / 2, size: size / Math.max(1, (0.62 * h) / w), right: 0, down: (top + bottom) / 2 / h - 0.5 };
     });
@@ -78,7 +78,7 @@ export function story({ head, refs, net, onScene }) {
     const words = scenes[names.indexOf(name)].querySelector(".lead, #say, #move").parentElement, quiet = name === from ? 1 - smooth(0.2, 0.5, t) : smooth(0.6, 0.9, t);
     head.place({ words: words.getBoundingClientRect(), bars: phone.matches ? BARS.tall : BARS.wide, quiet });
     if (name !== scene) {
-      scene = name; guess = null; head.owner = name === "practise" ? "app" : "story";
+      scene = name; guess = null; head.owner = name === "practice" ? "app" : "story";
       scenes.forEach((s) => s.classList.toggle("on", s.dataset.scene === name)); onScene(name);
     }
   };
@@ -112,7 +112,7 @@ export function story({ head, refs, net, onScene }) {
     glide(at, "y", scrollY, calm ? 0.05 : 0.5, dt);
     if (Math.abs(at.y - scrollY) < 0.3) at.y = scrollY;
     look(false);
-    if (scene === "practise" || head.asleep) return;
+    if (scene === "practice" || head.asleep) return;
     if (scene === "pair") { gap = blend(gap, refs.aim.ih, slowly); head.draw({ gap, target: refs.aim.iy, loud: 0.3 }, "story"); return; }
     if (scene === "sound") {
       // a slow walk through mouths the simulator can make

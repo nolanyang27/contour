@@ -10,7 +10,7 @@ export class Particles {
   constructor(count) {
     const home = new Float32Array(count * 3), seed = new Float32Array(count * 4);
     for (let i = 0; i < count; i++) {
-      // inside the skull: a bright core behind the brow, thinning out towards the shell, where the points turn into streaks
+      // inside the skull: a bright core behind the brow, thinning out toward the shell, where the points turn into streaks
       const up = Math.random() * 1.45 - 0.45, turn = Math.random() * 2 * Math.PI, r = i % 2 ? 0.97 - 0.2 * Math.random() ** 2 : 0.9 * Math.random() ** 1.3, flat = Math.sqrt(Math.max(0, 1 - up * up));
       home.set([SKULL[0] + 9.6 * r * flat * Math.cos(turn), SKULL[1] + 7.2 * r * up, 6.7 * r * flat * Math.sin(turn)], i * 3);
       for (let k = 0; k < 4; k++) seed[i * 4 + k] = Math.random();

@@ -29,7 +29,7 @@ function show(gap, loud = 0) { head.draw({ gap, target: target(), loud }); }
 /** What the network hears, as bars. */
 function hearing(bands, level = 1) { drawBands($("ear"), bands ?? new Float32Array(48), level); }
 
-/* Practise */
+/* Practice */
 function drawWords() {
   $("pairs").replaceChildren(...PAIRS.map((p) => button(`${p.left.word} / ${p.right.word}`, () => { pair = p; side = "left"; reset(); }, p === pair)));
   $("words").replaceChildren(...["left", "right"].map((s) => button(pair[s].word, () => { side = s; reset(); }, s === side)));
@@ -59,7 +59,7 @@ function drawDots(live) {
     return dot;
   }));
 }
-function analyse(samples) {
+function analyze(samples) {
   const frames = [], padded = new Float32Array(samples.length + SIZE);
   padded.set(samples, SIZE / 2);
   for (let i = 0; i + SIZE <= padded.length; i += HOP) {
@@ -69,7 +69,7 @@ function analyse(samples) {
   return frames;
 }
 function judge(samples, clip) {
-  const frames = analyse(samples), best = vowelMoments(frames, clip?.span);
+  const frames = analyze(samples), best = vowelMoments(frames, clip?.span);
   if (!best) { $("advice").textContent = `That was too short to read. Say “${goal().word}” again and stretch the vowel.`; return; }
   const gap = medianShape(best.map((f) => f.gap)), score = scoreOf(gap);
   dots = [...dots, score].slice(-8);
@@ -192,8 +192,8 @@ function drag(e) {
   }
   later();
 }
-$("practise").addEventListener("pointerdown", (e) => { if (e.target.id === "practise") { e.target.setPointerCapture(e.pointerId); drag(e); } });
-$("practise").addEventListener("pointermove", (e) => { if (e.target.id === "practise") drag(e); });
+$("practice").addEventListener("pointerdown", (e) => { if (e.target.id === "practice") { e.target.setPointerCapture(e.pointerId); drag(e); } });
+$("practice").addEventListener("pointermove", (e) => { if (e.target.id === "practice") drag(e); });
 
 const KEYS = {
   say: '<span><i></i>Your tongue</span><span><i class="line"></i>Aim here</span>',
@@ -203,7 +203,7 @@ function open(name) {
   mode = name; head.locked = name === "move"; stop();
   if (voice) toggleSound();
   for (const m of ["say", "move"]) { $(m).hidden = m !== name; $(`tab-${m}`).setAttribute("aria-pressed", m === name); }
-  $("practise").classList.toggle("shaping", name === "move");
+  $("practice").classList.toggle("shaping", name === "move");
   $("key").innerHTML = head.view ? KEYS[name] : "3D graphics are turned off in this browser, so the head is missing. The coach still works.";
   name === "move" ? drawMouth() : reset();
 }
@@ -217,7 +217,7 @@ $("presets").append(...Object.entries(presets).map(([w, m]) => button(w, () => {
 figures({ net, results }); animate();
 open("say");
 story({ head, refs, net, onScene(name) {
-  const here = name === "practise";
+  const here = name === "practice";
   if (!here) { if (mic) toggleMic(); if (voice) toggleSound(); stop(); }
   head.locked = here && mode === "move";
   if (here) mode === "move" ? drawMouth() : show(last?.gap ?? rest);

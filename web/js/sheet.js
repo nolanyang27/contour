@@ -32,8 +32,8 @@ function picture(size, draw, srgb = true) {
   return t;
 }
 let seed = 7; const rand = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-/** Muscle fibres, fanning out from where the tongue is anchored to the jaw. */
-export const fibres = () => picture(1024, (c, n) => {
+/** Muscle fibers, fanning out from where the tongue is anchored to the jaw. */
+export const fibers = () => picture(1024, (c, n) => {
   c.fillStyle = "#e04a5a"; c.fillRect(0, 0, n, n);
   for (let i = 0; i < 2600; i++) {
     const x = rand() * n, y = rand() * n, l = n * (0.1 + rand() * 0.4), light = rand();

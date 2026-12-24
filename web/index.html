@@ -3,12 +3,19 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Contour: see how you speak</title>
-<meta name="description" content="A pronunciation coach that hears a vowel through an ordinary microphone and shows how your mouth made it, live, next to the shape you are aiming for.">
+<title>Contour: See how you speak</title>
+<meta name="description" content="Say a word. Contour hears your vowel, shows the shape your mouth made, and coaches you toward the right one, live in your browser.">
 <meta name="theme-color" content="#000000">
-<meta property="og:title" content="Contour: see how you speak">
-<meta property="og:description" content="A pronunciation coach that hears a vowel and shows how your mouth made it, live.">
-<meta property="og:image" content="https://contour-speech.vercel.app/cover.jpg">
+<link rel="canonical" href="https://contour-speech.vercel.app/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Contour">
+<meta property="og:url" content="https://contour-speech.vercel.app/">
+<meta property="og:title" content="Contour: See how you speak">
+<meta property="og:description" content="The AI pronunciation coach that shows you what your mouth is doing, live in your browser.">
+<meta property="og:image" content="https://contour-speech.vercel.app/preview.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="A polished glass head beside the words: See how you speak">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="icon.svg">
 <link rel="preload" href="fonts/geist.woff2" as="font" type="font/woff2" crossorigin>
@@ -24,7 +31,7 @@
     <a href="#results">Results</a>
     <a href="https://github.com/nolanyang27/contour">GitHub</a>
   </nav>
-  <a class="pill" href="#practise">Try it</a>
+  <a class="pill" href="#practice">Try it</a>
 </header>
 
 <canvas id="head" role="img" aria-label="A polished glass head. It opens to show the tongue, jaw and lips moving to the shape of the current vowel."></canvas>
@@ -37,7 +44,7 @@
     <h1><span>See how</span> <span>you speak.</span></h1>
     <div>
       <p class="lead">Contour is an <b>AI pronunciation coach</b>. It listens to a vowel through your microphone, estimates the shape your mouth made, and shows you what to change.</p>
-      <div class="row"><a class="main" href="#practise">Start speaking</a><a class="quiet" href="#story">See how it works</a></div>
+      <div class="row"><a class="main" href="#practice">Start speaking</a><a class="quiet" href="#story">See how it works</a></div>
     </div>
   </section>
 
@@ -49,7 +56,7 @@
   </section>
   <section class="scene" data-scene="pair">
     <div>
-      <h2>Five millimetres separate “sheep” from “ship”.</h2>
+      <h2>Five millimeters separate “sheep” from “ship”.</h2>
       <p class="lead">That is the <b>largest difference</b> between the two shapes in our model. It is hard to hear in a second language, and impossible to see in a mirror.</p>
       <p class="legend"><span><i></i>ship</span><span><i class="line"></i>sheep</span></p>
     </div>
@@ -61,15 +68,16 @@
     </div>
   </section>
 
-  <section class="scene practise" id="practise" data-scene="practise">
+  <section class="scene practice" id="practice" data-scene="practice">
     <div id="panel">
+      <p id="key"></p>
       <div class="tabs" role="group" aria-label="Mode">
-        <button id="tab-say" aria-pressed="true">Practise</button>
+        <button id="tab-say" aria-pressed="true">Practice</button>
         <button id="tab-move" aria-pressed="false">Explore the model</button>
       </div>
       <div id="say">
         <div id="pairs" role="group" aria-label="Word pair"></div>
-        <div id="words" role="group" aria-label="Word to practise"></div>
+        <div id="words" role="group" aria-label="Word to practice"></div>
         <div id="track" aria-hidden="true"><i id="goal"></i><div id="dots"></div></div>
         <p id="advice" role="status"></p>
         <canvas id="ear" aria-hidden="true"></canvas>
@@ -89,7 +97,6 @@
         <div class="row"><button id="sound" class="main">Play the sound</button></div>
       </div>
     </div>
-    <p id="key"></p>
   </section>
 </main>
 
@@ -109,7 +116,7 @@
     <h2>Trained on physics first, then on people.</h2>
     <p class="intro">Recordings of speech are easy to find. Recordings that also show the inside of the mouth are not. So Contour starts with a simulation, where the right answer is always known.</p>
     <ol>
-      <li><canvas data-figure="simulate" role="img" aria-label="Forty different simulated tongue shapes"></canvas><div><h3>Simulate a voice</h3><p>A mouth is modelled as 44 short tubes, and acoustics gives the exact sound each shape would make. We generated 589,824 shapes, from child-sized to adult-sized. These are drawn live from the same simulator.</p></div></li>
+      <li><canvas data-figure="simulate" role="img" aria-label="Forty different simulated tongue shapes"></canvas><div><h3>Simulate a voice</h3><p>A mouth is modeled as 44 short tubes, and acoustics gives the exact sound each shape would make. We generated 589,824 shapes, from child-sized to adult-sized. These are drawn live from the same simulator.</p></div></li>
       <li><canvas data-figure="invert" role="img" aria-label="A simulated tongue shape and the network's estimate of it from sound"></canvas><div><h3>Learn to invert it</h3><p>A neural network hears the sound and recovers the shape, through random pitches, microphones and background noise. On new simulated shapes it is off by <b id="simerr"></b> on average. Always guessing the average shape is off by <b id="simbase"></b>.</p></div></li>
       <li><canvas data-figure="adapt" role="img" aria-label="2,053 dots, one for each volunteer"></canvas><div><h3>Adapt to real speakers</h3><p>Real recordings only come with the word that was said. We used 20 words from 2,053 volunteers, one dot each, to tie the network to real voices and microphones while keeping it consistent with the physics.</p></div></li>
     </ol>
@@ -129,7 +136,7 @@
   <div>
     <h2>Say something.</h2>
     <p class="lead">It runs in your browser. There is no account, and no audio leaves your device.</p>
-    <div class="row"><a class="main" href="#practise">Start speaking</a><a class="quiet" href="https://github.com/nolanyang27/contour">Read the code</a></div>
+    <div class="row"><a class="main" href="#practice">Start speaking</a><a class="quiet" href="https://github.com/nolanyang27/contour">Read the code</a></div>
   </div>
 </section>
 

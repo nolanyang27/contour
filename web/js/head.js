@@ -89,7 +89,7 @@ export class Head {
   resize() {
     const { width, height } = this.canvas.getBoundingClientRect(); this.stale = false;
     if (!width) return;
-    this.gl.setPixelRatio(Math.min(PHONE ? 1.5 : 1.75, globalThis.devicePixelRatio || 1) * this.sharpness);
+    this.gl.setPixelRatio(Math.min(PHONE ? 2 : 1.75, globalThis.devicePixelRatio || 1) * this.sharpness);
     this.gl.setSize(width, height, false);
     uniforms.fine.value = Math.min(1, 0.25 + (0.75 * this.canvas.width) / width);
     uniforms.screen.value.set(this.canvas.width, this.canvas.height);
@@ -111,7 +111,7 @@ export class Head {
     this.air.uniforms.tall.value = h / 2;
     const glow = new T.Vector3(3.6, 0.6, 0).project(this.camera); uniforms.glowAt.value.set(glow.x / 2 + 0.5, glow.y / 2 + 0.5);
   }
-  /** Moves the camera: centre (x, y) and height of the view in cm, and where on the canvas that centre sits. */
+  /** Moves the camera: center (x, y) and height of the view in cm, and where on the canvas that center sits. */
   frame(view, now = false) { Object.assign(this.want, view); if (now) { for (const k in this.want) this.view[k] = this.want[k]; this.view.speed = {}; } }
 
   /** Where the words are on screen, so the particles can keep clear of them, and where the bars of sound stand. */
