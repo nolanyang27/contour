@@ -1,6 +1,7 @@
 import { RATE, SIZE, listen, resample } from "./sound.js";
 import { REST, gaps, harmonics, render } from "./mouth.js";
-import { TongueNet, Vowels, vowelMoments, medianShape } from "./net.js";
+import { TongueNet, Vowels, medianShape, movement, vowelMoments } from "./net.js";
+import { slow } from "./slow.js";
 import { Head } from "./head.js";
 import { CLEAR, PAIRS, advise } from "./coach.js";
 import { story } from "./story.js";
@@ -45,14 +46,16 @@ function button(text, click, pressed) {
 function reset() {
   stop(); dots = []; last = null; $("again").hidden = true;
   drawWords(); drawDots(); show(rest); hearing();
-  $("advice").textContent = mic ? `Say “${goal().word}” and stretch the vowel.` : `The blue line is the target articulation for “${goal().word}”. Say the word and match it.`;
+  $("advice").textContent = mic ? `Say “${goal().word}” and stretch the vowel.` : `The blue line shows where the tongue goes for “${goal().word}”. Say the word and match it.`;
 }
+/** One dot for each attempt, and a larger one that follows the sound while it plays. */
 function drawDots(live) {
-  const place = (s) => (side === "left" ? 1 - s : s) * 92 + 4;
-  $("dots").replaceChildren(...[...dots, ...(live === undefined ? [] : [live])].map((s, i) => {
-    const b = document.createElement("b");
-    b.style.left = `${place(s)}%`; if (i === dots.length) b.className = "live";
-    return b;
+  const place = (score) => `${(side === "left" ? 1 - score : score) * 92 + 4}%`, row = $("dots");
+  if (live !== undefined && row.lastChild?.className === "live") { row.lastChild.style.left = place(live); return; }
+  row.replaceChildren(...[...dots, ...(live === undefined ? [] : [live])].map((score, i) => {
+    const dot = document.createElement("b");
+    dot.style.left = place(score); if (i === dots.length) dot.className = "live";
+    return dot;
   }));
 }
 function analyse(samples) {
@@ -72,25 +75,23 @@ function judge(samples, clip) {
   const say = clip
     ? `This “${clip.word}” lands ${score > CLEAR ? `on the “${goal().word}” side` : score < 1 - CLEAR ? `on the “${other().word}” side` : "between the two words"}.`
     : advise({ gap, target: target(), other: refs.aim[other().vowel], usual: refs.usual, score, goal: goal().word, rival: other().word });
-  last = { samples, frames, gap, say };
+  last = { samples, frames, gap, path: movement(frames, rest, gap, clip?.span) };
   drawDots(); show(gap); $("advice").textContent = say; $("again").hidden = false;
 }
 function stop() { if (playing) { playing.onended = null; try { playing.stop(); } catch {} playing = null; } }
 function replay(speed) {
   if (!last) return;
   stop();
-  const ctx = context(), take = last, buffer = ctx.createBuffer(1, take.samples.length, RATE), src = ctx.createBufferSource();
-  buffer.copyToChannel(take.samples, 0); src.buffer = buffer; src.playbackRate.value = speed; src.connect(ctx.destination);
-  const t0 = ctx.currentTime + 0.05, top = Math.max(...take.frames.map((f) => f.loudness));
-  let gap = rest;
+  const ctx = context(), take = last, sound = speed === 1 ? take.samples : slow(take.samples, speed), buffer = ctx.createBuffer(1, sound.length, RATE), src = ctx.createBufferSource(), level = ctx.createGain();
+  const t0 = ctx.currentTime + 0.06, end = t0 + sound.length / RATE;
+  buffer.copyToChannel(sound, 0); src.buffer = buffer; src.connect(level).connect(ctx.destination);
+  level.gain.setValueAtTime(0, t0); level.gain.linearRampToValueAtTime(1, t0 + 0.02); level.gain.setValueAtTime(1, end - 0.04); level.gain.linearRampToValueAtTime(0, end);
   src.start(t0); playing = src;
   const tick = () => {
     if (playing !== src) return;
-    const f = take.frames[Math.min(take.frames.length - 1, Math.max(0, Math.round(((ctx.currentTime - t0) * speed * RATE) / HOP)))];
-    const voiced = f.voicing > 0.6 && f.loudness > 0.12 * top;
-    gap = blend(gap, voiced ? f.gap : rest, voiced ? 0.35 : 0.08);
-    show(gap, voiced ? 1 : 0);
-    if (voiced) { drawDots(scoreOf(gap)); hearing(f.bands); }
+    const at = ((ctx.currentTime - (ctx.outputLatency || 0) - t0) * speed * RATE) / HOP, i = Math.min(take.path.length - 1, Math.max(0, Math.round(at)));
+    const { gap, loud } = take.path[i];
+    show(gap, loud); drawDots(scoreOf(gap)); if (loud) hearing(take.frames[i].bands);
     requestAnimationFrame(tick);
   };
   src.onended = () => { playing = null; show(take.gap); drawDots(); };
@@ -101,7 +102,7 @@ async function speaker(clip) {
   context();
   const data = await fetch(`samples/${clip.file}`).then((r) => r.arrayBuffer()), v = new DataView(data);
   const samples = Float32Array.from({ length: (data.byteLength - 44) / 2 }, (_, i) => v.getInt16(44 + i * 2, true) / 32768);
-  judge(samples, clip); replay(0.6);
+  judge(samples, clip); replay(1);
 }
 
 /* Microphone */
@@ -194,7 +195,7 @@ $("practise").addEventListener("pointerdown", (e) => { if (e.target.id === "prac
 $("practise").addEventListener("pointermove", (e) => { if (e.target.id === "practise") drag(e); });
 
 const KEYS = {
-  say: '<span><i></i>Estimated articulation</span><span><i class="line"></i>Target</span>',
+  say: '<span><i></i>Your tongue</span><span><i class="line"></i>Aim here</span>',
   move: '<span><i></i>The shape you set</span><span><i class="dots"></i>The network’s estimate</span>',
 };
 function open(name) {
@@ -206,7 +207,7 @@ function open(name) {
   name === "move" ? drawMouth() : reset();
 }
 $("tab-say").onclick = () => open("say"); $("tab-move").onclick = () => { if (mic) toggleMic(); open("move"); };
-$("mic").onclick = toggleMic; $("again").onclick = () => replay(0.4); $("sound").onclick = toggleSound;
+$("mic").onclick = toggleMic; $("again").onclick = () => replay(0.5); $("sound").onclick = toggleSound;
 $("lips").oninput = (e) => { mouth.lips = +e.target.value; later(); };
 $("tip").oninput = (e) => { mouth.tipUp = +e.target.value; later(); };
 $("size").oninput = (e) => { mouth.length = +e.target.value; later(); };

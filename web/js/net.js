@@ -55,10 +55,31 @@ export class Vowels {
   nearest(gap) { return Object.keys(this.shapes).map((v) => [v, this.fit(gap, v)]).sort((a, b) => b[1] - a[1])[0][0]; }
 }
 
+const loudAndPitched = (frames) => {
+  const top = Math.max(...frames.map((f) => f.loudness));
+  return frames.flatMap((f, i) => (f.voicing > 0.6 && f.loudness > 0.2 * top ? [i] : []));
+};
 /** Where to read the vowel: five moments spread over the middle of the voiced part. Same rule as model/frames.py. */
 export function vowelMoments(frames, [from, to] = [0.3, 0.7]) {
-  const top = Math.max(...frames.map((f) => f.loudness));
-  const ok = frames.filter((f) => f.voicing > 0.6 && f.loudness > 0.2 * top);
+  const ok = loudAndPitched(frames);
   if (ok.length < 5) return null;
-  return [0, 1, 2, 3, 4].map((i) => ok[Math.round((from + ((to - from) * i) / 4) * (ok.length - 1))]);
+  return [0, 1, 2, 3, 4].map((i) => frames[ok[Math.round((from + ((to - from) * i) / 4) * (ok.length - 1))]]);
+}
+
+const ease = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a || 1))); return t * t * (3 - 2 * t); };
+/**
+ * The movement to show while a recording plays: from rest into the vowel, through it, and to a stop on the reading that was given.
+ * Consonants are left out, because the network only knows vowels and would throw the tongue about.
+ */
+export function movement(frames, rest, reading, [from, to] = [0.3, 0.7]) {
+  const ok = loudAndPitched(frames), first = ok[Math.round(from * (ok.length - 1))], last = ok[Math.round(to * (ok.length - 1))], inside = ok.filter((i) => i >= first && i <= last);
+  const steady = (at) => {
+    const near = new Float32Array(TUBES); let sum = 0;
+    for (const i of inside) { const w = Math.exp(-(((i - at) / 5) ** 2)); sum += w; for (let k = 0; k < TUBES; k++) near[k] += w * frames[i].gap[k]; }
+    return near.map((v) => v / sum);
+  };
+  return frames.map((f, i) => {
+    const vowel = steady(Math.min(last, Math.max(first, i))), into = ease(Math.min(ok[0], first - 8) - 6, first, i), settle = 0.5 + 0.5 * ease(last - 6, last + 6, i);
+    return { gap: vowel.map((v, k) => rest[k] + (v + (reading[k] - v) * settle - rest[k]) * into), loud: ok.includes(i) ? 1 : 0 };
+  });
 }
