@@ -6,6 +6,7 @@ import { Head } from "./head.js";
 import { CLEAR, PAIRS, advise } from "./coach.js";
 import { story } from "./story.js";
 import { drawBands, figures } from "./figures.js";
+import { animate } from "./words.js";
 
 const HOP = 160;
 const $ = (id) => document.getElementById(id);
@@ -213,7 +214,7 @@ $("tip").oninput = (e) => { mouth.tipUp = +e.target.value; later(); };
 $("size").oninput = (e) => { mouth.length = +e.target.value; later(); };
 $("presets").append(...Object.entries(presets).map(([w, m]) => button(w, () => { mouth = { ...REST, length: mouth.length, ...m }; drawMouth(); })));
 
-figures({ net, results });
+figures({ net, results }); animate();
 open("say");
 story({ head, refs, net, onScene(name) {
   const here = name === "practise";

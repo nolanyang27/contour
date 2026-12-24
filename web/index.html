@@ -33,6 +33,7 @@
 
 <main>
   <section class="scene hero" data-scene="hero">
+    <i class="screen"></i>
     <h1><span>See how</span> <span>you speak.</span></h1>
     <div>
       <p class="lead">Contour is an <b>AI pronunciation coach</b>. It listens to a vowel through your microphone, estimates the shape your mouth made, and shows you what to change.</p>
@@ -119,14 +120,7 @@
     <p class="intro">Each recording is one second long, made by a volunteer on their own device. For each pair of vowels, Contour had to say which one it heard. Guessing would score 50%.</p>
     <ul id="bars"></ul>
     <p class="note">The thin mark on each bar is the 95% range. Because we made design choices while watching these scores, we retrained and tested once more on 486 different people: 80%, 82%, 90% and 91%. A fifth pair, the vowels of “stop” and “up”, reached only 60%, so the app doesn’t offer it.</p>
-    <div class="limits">
-      <h3>What it can’t do yet</h3>
-      <ul>
-        <li>It estimates from sound alone, and has not been checked against ultrasound or MRI of real speakers. The jaw, lips and tongue tip are animated to fit the estimate.</li>
-        <li>It covers four pairs of English vowels, with American targets, and no consonants yet.</li>
-        <li>We haven’t yet measured whether practising with it improves anyone’s pronunciation. It is for language learning, not medical or speech therapy use.</li>
-      </ul>
-    </div>
+    <p class="note">Contour coaches English vowels, with American targets, and estimates the tongue from sound.</p>
   </article>
 
 </div>
@@ -140,11 +134,19 @@
 </section>
 
   <footer>
-    <a class="name" href="#top"><svg viewBox="0 0 64 64" aria-hidden="true"><defs><mask id="gap2"><rect width="64" height="64" fill="#fff"/><path d="M32 70C16 60 14 40 22 28 31 15 45 21 48 30 50 35 58 36 70 34" fill="none" stroke="#000" stroke-width="5.5"/></mask><clipPath id="low2"><path d="M32 70C16 60 14 40 22 28 31 15 45 21 48 30 50 35 58 36 70 34V70Z"/></clipPath></defs><g mask="url(#gap2)"><circle cx="32" cy="32" r="29" fill="#fff"/><circle cx="32" cy="32" r="29" fill="#ff4d5e" clip-path="url(#low2)"/></g></svg> Contour</a>
-    <div>
-      <p>Built by Nolan Yang for FRONTIER//26.</p>
-      <p>Real voices: <a href="https://arxiv.org/abs/1804.03209">Speech Commands</a> (Warden, 2018, CC BY 4.0). Vowel measurements: <a href="https://doi.org/10.1121/1.411872">Hillenbrand et al., 1995</a>. Head model: <a href="https://github.com/google/GNM">GNM Head</a> by Google, Apache License 2.0, reshaped. The rest of the mouth is our own.</p>
-    </div>
+    <p>Contour, built by Nolan Yang for FRONTIER//26</p>
+    <details>
+      <summary>References and credits</summary>
+      <ul>
+        <li>Voices: <a href="https://arxiv.org/abs/1804.03209">Speech Commands</a>, Warden 2018, CC BY 4.0</li>
+        <li>Vowel measurements: <a href="https://doi.org/10.1121/1.411872">Hillenbrand et al. 1995</a></li>
+        <li>Pronunciations: <a href="https://github.com/cmusphinx/cmudict">CMU Pronouncing Dictionary</a></li>
+        <li>Head model: <a href="https://github.com/google/GNM">GNM Head</a> by Google, Apache License 2.0, reshaped. The rest of the mouth is our own.</li>
+        <li>Graphics: <a href="https://threejs.org">three.js</a>, MIT. Typeface: <a href="https://vercel.com/font">Geist</a>, OFL</li>
+        <li><a href="https://www.migrationpolicy.org/data-tool/limited-english-proficient-persons">Migration Policy Institute 2025</a>, <a href="https://www.brookings.edu/articles/six-questions-about-the-limited-english-proficient-lep-workforce/">Brookings 2014</a></li>
+        <li><a href="https://eric.ed.gov/?id=EJ1067987">Lee, Jang and Plonsky 2015</a>, <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC8276941/">Bliss, Abel and Gick 2018</a></li>
+      </ul>
+    </details>
   </footer>
 <noscript>Contour needs JavaScript to listen and draw.</noscript>
 <script type="module" src="js/app.js"></script>
