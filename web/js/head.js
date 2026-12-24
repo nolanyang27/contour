@@ -8,7 +8,7 @@ import { scan } from "./scan.js";
 import { Glow } from "./sheet.js";
 import { mix, smooth, surface, undrawn, wall } from "./tract.js";
 
-const BLUE = "#5b9dff";
+const BLUE = "#5b9dff", PHONE = matchMedia("(max-width: 860px)").matches;
 /** Where the cut stands, in cm, from closed (0) to open (1). It passes the ear quickly, so that nobody sees half an ear. */
 const sweep = (t) => 14 - 11 * smooth(0, 0.62, t) - 11 * smooth(0.5, 0.72, t) - 8 * smooth(0.65, 1, t);
 
@@ -27,16 +27,16 @@ export class Head {
     const room = new T.PMREMGenerator(this.gl); this.scene.environment = room.fromScene(new T.RoomEnvironment(), 0.04).texture;
     const lamp = (color, power, x, y, z) => { const l = new T.DirectionalLight(color, power); l.position.set(x, y, z); l.target.position.set(4, -1.5, 0); this.scene.add(l, l.target); return l; };
     const key = this.key = lamp("#fff0e2", 2.0, 9, 13, 15); this.cold = lamp("#a9c4ff", 1.6, 24, 4, -8); lamp("#ff9a6a", 0.7, -12, -6, 9);
-    this.gl.shadowMap.enabled = true; this.gl.shadowMap.type = T.PCFShadowMap; key.castShadow = true; key.shadow.mapSize.set(1024, 1024); key.shadow.radius = 5; key.shadow.bias = -0.0006; key.shadow.normalBias = 0.03;
+    this.gl.shadowMap.enabled = true; this.gl.shadowMap.type = T.PCFShadowMap; key.castShadow = true; key.shadow.mapSize.set(PHONE ? 512 : 1024, PHONE ? 512 : 1024); key.shadow.radius = 5; key.shadow.bias = -0.0006; key.shadow.normalBias = 0.03;
     Object.assign(key.shadow.camera, { left: -8, right: 8, top: 8, bottom: -8, near: 5, far: 40 });
 
     this.yaw = this.wantYaw = 0.46; this.pitch = 0.04; this.nod = 0;
-    this.view = { x: 1.4, y: 2.6, size: 29, right: 0, down: 0, focus: 0, open: 1, burst: 0, flow: 1, bars: 0, warmth: 0.5 };
+    this.view = { x: 1.4, y: 2.6, size: 29, right: 0, down: 0, focus: 0, open: 1, burst: 0, flow: 1, bars: 0, warmth: 0.5, lines: 1 };
     this.want = { ...this.view }; this.level = 0;
     this.build();
     this.ready = scan(base).then((found) => this.assemble(found));
     if (!still) {
-      new ResizeObserver(() => this.resize()).observe(canvas);
+      new ResizeObserver(() => (this.stale = true)).observe(canvas);   // resizing clears the picture, so it waits for the next one to be drawn
       const calm = this.calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
       this.grab(); addEventListener("pointermove", (e) => { if (calm || this.held) return; this.sway = (e.clientX / innerWidth - 0.5) * 0.16; this.nod = (e.clientY / innerHeight - 0.5) * 0.07; uniforms.pointer.value.set(e.clientX / innerWidth, 1 - e.clientY / innerHeight); });
       let before = 0;
@@ -54,7 +54,7 @@ export class Head {
   build() {
     this.mouth = new Mouth(); this.scene.add(this.mouth.group);
     this.goal = new Glow(BLUE, 80); this.guess = new Glow("#a9ccff", 80, { dashed: true });
-    this.air = new Particles(matchMedia("(max-width: 860px)").matches ? 1800 : 3600);
+    this.air = new Particles(PHONE ? 1800 : 3600);
     this.scene.add(this.goal.mesh, this.guess.mesh, backdrop(), this.air.mesh);
   }
   /** Lets people turn the head: drag sideways anywhere that is not a control. It keeps turning a little when let go. */
@@ -83,13 +83,13 @@ export class Head {
       const mesh = new T.Mesh(found.parts.skin, material); mesh.renderOrder = order; mesh.frustumCulled = false; if (near) mesh.scale.z = -1;
       this.scene.add(mesh); return mesh;
     }));
-    this.mouth.add(found); this.loaded = true;
+    uniforms.field.value = found.field; this.mouth.add(found); this.loaded = true;
   }
 
   resize() {
-    const { width, height } = this.canvas.getBoundingClientRect();
+    const { width, height } = this.canvas.getBoundingClientRect(); this.stale = false;
     if (!width) return;
-    this.gl.setPixelRatio(Math.min(1.75, globalThis.devicePixelRatio || 1) * this.sharpness);
+    this.gl.setPixelRatio(Math.min(PHONE ? 1.5 : 1.75, globalThis.devicePixelRatio || 1) * this.sharpness);
     this.gl.setSize(width, height, false);
     uniforms.fine.value = Math.min(1, 0.25 + (0.75 * this.canvas.width) / width);
     uniforms.screen.value.set(this.canvas.width, this.canvas.height);
@@ -99,13 +99,15 @@ export class Head {
   pace(ms) {
     if (ms > 200) return;                                    // the tab was in the background
     this.slow = (this.slow ?? 16) * 0.96 + ms * 0.04; this.frames = (this.frames ?? 0) + 1;
-    if (this.slow > 27 && this.frames > 50 && this.sharpness > 0.5) { this.sharpness *= 0.8; this.frames = 0; this.slow = 16; this.resize(); }
+    const still = Object.keys(this.want).every((k) => Math.abs(this.want[k] - this.view[k]) < 0.02);   // never while the picture is moving
+    if (still && this.slow > 27 && this.frames > 50 && this.sharpness > 0.5) { this.sharpness *= 0.8; this.frames = 0; this.slow = 16; this.stale = true; }
   }
   aim() {
     const v = this.view, size = Math.max(v.size, (v.size * 0.62) / this.camera.aspect), far = size / 2 / Math.tan((this.camera.fov * Math.PI) / 360);
     this.camera.position.set(v.x + far * Math.sin(this.yaw) * Math.cos(this.pitch), v.y + far * Math.sin(this.pitch), far * Math.cos(this.yaw) * Math.cos(this.pitch));
     const { width: w, height: h } = this.canvas; this.camera.setViewOffset(w, h, -v.right * w, -v.down * h, w, h);
     this.camera.lookAt(v.x, v.y, 0); this.camera.updateMatrixWorld();
+    uniforms.unproject.value.copy(this.camera.matrixWorld).multiply(this.camera.projectionMatrixInverse);
     this.air.uniforms.tall.value = h / 2;
     const glow = new T.Vector3(3.6, 0.6, 0).project(this.camera); uniforms.glowAt.value.set(glow.x / 2 + 0.5, glow.y / 2 + 0.5);
   }
@@ -113,10 +115,10 @@ export class Head {
   frame(view, now = false) { Object.assign(this.want, view); if (now) { for (const k in this.want) this.view[k] = this.want[k]; this.view.speed = {}; } }
 
   /** Where the words are on screen, so the particles can keep clear of them, and where the bars of sound stand. */
-  place({ words, bars }) {
-    const { text, box } = this.air.uniforms;
-    text.value.set((words.left / innerWidth) * 2 - 1, 1 - (words.bottom / innerHeight) * 2, (words.right / innerWidth) * 2 - 1, 1 - (words.top / innerHeight) * 2);
-    box.value.set(...bars);
+  place({ words, bars, quiet = 1 }) {
+    const { text, box, hush } = this.air.uniforms, w = this.canvas.clientWidth, h = this.canvas.clientHeight;
+    text.value.set((words.left / w) * 2 - 1, 1 - (words.bottom / h) * 2, (words.right / w) * 2 - 1, 1 - (words.top / h) * 2);
+    box.value.set(...bars); hush.value = quiet;
   }
 
   /** Which part of the tongue a pointer is over, and how far below the roof it is. */
@@ -137,12 +139,19 @@ export class Head {
   /** The story and the app share one head; only the one on screen gets to move it. */
   draw(state, from = "app") { if (this.still || from === (this.owner ?? "app")) this.last = state; }
 
+  /** Draws a line on the tongue, and lets it fade in and out instead of switching. */
+  trace(line, gap, step) {
+    const power = line.material.uniforms.power, wanted = gap ? smooth(0.5, 0.9, this.view.open) : 0;
+    power.value += (wanted - power.value) * (1 - Math.exp(-step * 7));
+    line.mesh.visible = power.value > 0.01;
+    if (gap) line.set(surface(gap, 72, ROOT).slice(5, -2), 0.2);
+  }
   paint(dt, now = false) {
     const { target, guess, loud = 0, bands } = this.last, { view, air } = this, step = now ? 1e3 : dt;
     // a new scene faces its own way again
     if (Math.abs(this.wantYaw - (this.facing ??= this.wantYaw)) > 0.2) { this.facing = this.wantYaw; if (!this.held) this.face(); }
     glide(this, "yaw", (this.locked ? 0.12 : this.wantYaw + (this.sway ?? 0)) + (this.spin ?? 0), this.held ? 0.12 : 0.55, step);
-    glide(this, "pitch", 0.04 + (this.locked ? 0 : this.nod) + (this.tip ?? 0), this.held ? 0.12 : 0.55, step);
+    glide(this, "pitch", mix(0.10, 0.04, view.open) + (this.locked ? 0 : this.nod) + (this.tip ?? 0), this.held ? 0.12 : 0.55, step);
     for (const k in view) if (k !== "speed") glide(view, k, this.want[k], 0.42, step);
     // two gentle filters in a row take the flicker out of the estimate, and never overshoot
     const soft = now ? 1 : 1 - Math.exp(-dt * 18), to = this.last.gap;
@@ -153,7 +162,8 @@ export class Head {
     // seen from the front, the face closes again and speaks
     const front = smooth(0.36, 0.62, 1 - Math.cos(this.yaw - 0.1));
     this.key.position.set(mix(9, 26, front), 13, mix(15, 5, front)); this.key.intensity = mix(2.0, 1.5, front); this.cold.intensity = mix(1.6, 0.25, front);
-    const set = { front, voice: this.level, focus: view.focus, warmth: view.warmth, wipe: sweep(view.open * (1 - front)), form: 1 - 0.9 * view.burst };
+    // fine lines that sweep across the screen look like flashing, so the story fades them out while the camera travels
+    const set = { front, lines: smooth(0.3, 0.75, view.open * (1 - front)), lit: view.lines * (PHONE ? 0.45 : 0.75), voice: this.level, focus: view.focus, warmth: view.warmth, wipe: sweep(view.open * (1 - front)), form: 1 - 0.9 * view.burst };
     for (const k in set) uniforms[k].value = set[k];
     uniforms.time.value += this.calm ? dt * 0.15 : dt;
     for (const k of ["burst", "flow", "bars"]) air.uniforms[k].value = view[k]; air.uniforms.flow.value *= 1 - front;
@@ -163,8 +173,8 @@ export class Head {
     this.mouth.group.visible = view.open > 0.02; for (const twin of this.mouth.near) twin.visible = front > 0.02 || view.open < 0.98; for (const piece of this.mouth.slabs) piece.visible = front < 0.97;
 
     this.mouth.front = front; this.mouth.pose(gap, smooth(0.04, 0.45, view.open));
-    this.goal.mesh.visible = !!target && view.open > 0.6; if (target) this.goal.set(surface(target, 72, ROOT).slice(5, -2), 0.2);
-    this.guess.mesh.visible = !!guess && view.open > 0.6; if (guess) this.guess.set(surface(guess, 72, ROOT).slice(5, -2), 0.2);
+    this.trace(this.goal, target, step); this.trace(this.guess, guess, step);
+    if (this.stale) this.resize();
     this.aim();
     this.gl.render(this.scene, this.camera);
   }

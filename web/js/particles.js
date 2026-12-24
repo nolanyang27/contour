@@ -4,7 +4,7 @@ import * as T from "../vendor/three.js";
 import { uniforms } from "./materials.js";
 import { clamp, gapAt, mix, wallAt } from "./tract.js";
 
-const PATH = 24, BANDS = 48, SKULL = [-2.0, 7.9, 0.0];
+const PATH = 24, BANDS = 48, SKULL = [-2.0, 7.2, 0.0];
 
 export class Particles {
   constructor(count) {
@@ -12,7 +12,7 @@ export class Particles {
     for (let i = 0; i < count; i++) {
       // inside the skull: a bright core behind the brow, thinning out towards the shell, where the points turn into streaks
       const up = Math.random() * 1.45 - 0.45, turn = Math.random() * 2 * Math.PI, r = i % 2 ? 0.97 - 0.2 * Math.random() ** 2 : 0.9 * Math.random() ** 1.3, flat = Math.sqrt(Math.max(0, 1 - up * up));
-      home.set([SKULL[0] + 9.6 * r * flat * Math.cos(turn), SKULL[1] + 7.6 * r * up, 6.6 * r * flat * Math.sin(turn)], i * 3);
+      home.set([SKULL[0] + 9.6 * r * flat * Math.cos(turn), SKULL[1] + 7.2 * r * up, 6.7 * r * flat * Math.sin(turn)], i * 3);
       for (let k = 0; k < 4; k++) seed[i * 4 + k] = Math.random();
     }
     const g = new T.BufferGeometry();
@@ -20,14 +20,14 @@ export class Particles {
     this.path = Array.from({ length: PATH }, () => new T.Vector4()); this.bands = new Float32Array(BANDS);
     this.uniforms = {
       time: uniforms.time, voice: uniforms.voice, path: { value: this.path }, bands: { value: this.bands }, box: { value: new T.Vector4(12.6, -7.6, 11.5, 5.2) },
-      burst: { value: 0 }, flow: { value: 0 }, bars: { value: 0 }, tall: { value: 900 }, text: { value: new T.Vector4(9, 9, 9, 9) },
+      burst: { value: 0 }, flow: { value: 0 }, bars: { value: 0 }, tall: { value: 900 }, text: { value: new T.Vector4(9, 9, 9, 9) }, hush: { value: 1 },
     };
     this.mesh = new T.Points(g, new T.ShaderMaterial({
       transparent: true, depthWrite: false, depthTest: false, blending: T.AdditiveBlending, uniforms: this.uniforms,
       vertexShader: `
-        attribute vec4 seed; uniform float time, voice, burst, flow, bars, tall; uniform vec4 path[${PATH}], box, text; uniform float bands[${BANDS}];
+        attribute vec4 seed; uniform float time, voice, burst, flow, bars, tall, hush; uniform vec4 path[${PATH}], box, text; uniform float bands[${BANDS}];
         varying vec4 tint; varying vec3 streak;
-        const vec3 SKULL = vec3(${SKULL.map((v) => v.toFixed(1))}), ROOM = vec3(9.6, 7.6, 6.6);
+        const vec3 SKULL = vec3(${SKULL.map((v) => v.toFixed(1))}), ROOM = vec3(9.6, 7.2, 6.7);
         const vec3 WHITE = vec3(0.82, 0.88, 1.0), WARM = vec3(1.0, 0.42, 0.36);
         // points do not all leave at once
         float late(float w) { return smoothstep(seed.w * 0.45, seed.w * 0.45 + 0.55, w); }
@@ -37,7 +37,7 @@ export class Particles {
           float a = time * 0.05 * (1.0 + voice) * (seed.x - 0.3), c = cos(a), s = sin(a); vec3 q = (p - SKULL) / ROOM; q.xz = mat2(c, s, -s, c) * q.xz;
           float r = length(q), pulse = 0.5 + 0.5 * sin(r * 7.0 - time * 2.2 + seed.w * 1.6);
           q *= min(1.0, 0.985 / max(r, 0.01)) * (1.0 - 0.05 * pulse * (1.0 - voice)); p = q * ROOM + SKULL;
-          size = mix(0.035, 0.085, seed.z * seed.z); light = 0.8 * smoothstep(5.6, 7.6, p.y) * mix(0.35, 0.95, pulse) * mix(1.0, 0.75, r) * step(seed.x * 1.0, mix(0.55, 0.42, r)); color = mix(vec3(1.0, 0.90, 0.74), vec3(1.0, 0.62, 0.34), smoothstep(0.35, 1.0, r) * seed.y);
+          size = mix(0.035, 0.085, seed.z * seed.z); light = 0.8 * smoothstep(4.8, 6.8, p.y) * mix(0.35, 0.95, pulse) * mix(1.0, 0.75, r) * step(seed.x * 1.0, mix(0.55, 0.42, r)); color = mix(vec3(1.0, 0.90, 0.74), vec3(1.0, 0.62, 0.34), smoothstep(0.35, 1.0, r) * seed.y);
           vec4 tail = projectionMatrix * modelViewMatrix * vec4(p, 1.0), head = projectionMatrix * modelViewMatrix * vec4(p * 1.0 + q * ROOM * 0.05, 1.0);
           vec2 run = head.xy / head.w - tail.xy / tail.w; run.x *= projectionMatrix[1][1] / projectionMatrix[0][0]; streak = vec3(normalize(run + 1e-5), smoothstep(0.55, 0.9, r) * step(0.25, seed.w) * smoothstep(0.002, 0.012, length(run)));
 
@@ -52,10 +52,10 @@ export class Particles {
           p = mix(p, air, f); streak.z *= 1.0 - f; light = mix(light, airlight, f); size = mix(size, mix(0.03, 0.07, seed.y), f); color = mix(color, vec3(1.0, 0.9, 0.87), f);
 
           // stacked into the 48 bands that the network hears
-          float b = late(bars), column = floor(seed.x * ${BANDS}.0), level = bands[int(column)], h = seed.y;
+          float b = late(bars), column = floor(seed.x * ${BANDS}.0), level = bands[int(column)] * mix(0.5, 1.0, voice), h = fract(seed.y + time * (0.05 + 0.12 * seed.z));   // the points keep climbing
           vec3 bar = vec3(box.x + (column + 0.5 + (seed.z - 0.5) * 0.55) / ${BANDS}.0 * box.z, box.y + h * max(level, 0.03) * box.w, 0.0);
           float stay = step(0.22, seed.w);
-          p = mix(p, bar, b * stay); light = mix(light, 0.12 + 0.6 * h * level + 0.25 * level, b * stay); size = mix(size, 0.06, b * stay); color = mix(color, mix(WHITE, vec3(1.0, 0.62, 0.6), level * h), b * stay);
+          p = mix(p, bar, b * stay); light = mix(light, (0.12 + 0.6 * h * level + 0.25 * level) * smoothstep(0.0, 0.06, h) * smoothstep(1.0, 0.94, h), b * stay) * (1.0 - 0.7 * sin(3.1416 * b) * stay); size = mix(size, 0.06, b * stay); color = mix(color, mix(WHITE, vec3(1.0, 0.62, 0.6), level * h), b * stay);
 
           // between scenes they leave the head and circle it in a wide tilted ring; a few always float in the room
           float dust = step(seed.w, 0.05), w = max(late(burst), dust), ring = mix(11.0, 19.0, sqrt(seed.y)), way1 = 6.2832 * seed.x + time * 0.12 + 2.2 * w;
@@ -68,7 +68,7 @@ export class Particles {
           float px = size * (2.6 + 6.5 * streak.z) * projectionMatrix[1][1] * tall / max(1.0, -m.z); gl_PointSize = clamp(px, 1.0, 60.0);
           // keep the words readable: dim whatever drifts behind them
           vec2 at = gl_Position.xy / gl_Position.w, off = max(max(text.xy - at, at - text.zw), 0.0);
-          light *= mix(1.0, 0.16, (1.0 - smoothstep(0.0, 0.12, length(off))) * (1.0 - b * stay * (1.0 - w)));
+          light *= mix(1.0, 0.16, hush * (1.0 - smoothstep(0.0, 0.12, length(off))) * (1.0 - b * stay * (1.0 - w)));
           tint = vec4(color, light * min(1.0, 26.0 / (px + 8.0)) * smoothstep(2.0, 14.0, -m.z));
         }`,
       fragmentShader: "varying vec4 tint; varying vec3 streak; void main() { vec2 g = (gl_PointCoord - 0.5) * vec2(2.0, -2.0); g = vec2(dot(g, streak.xy), dot(g, vec2(-streak.y, streak.x)) * (1.0 + 6.0 * streak.z)); float d = 1.0 - min(1.0, length(g)); gl_FragColor = vec4(tint.rgb * tint.a * (0.35 * d * d + smoothstep(0.45, 0.8, d)), 1.0); }",
