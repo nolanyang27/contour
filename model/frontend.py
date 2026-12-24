@@ -36,9 +36,9 @@ def mel_bank():
     bins = mel(torch.arange(FFT_SIZE // 2 + 1) * BIN_WIDTH)
     lowest, highest = mel(torch.tensor(float(LOWEST_BAND))), mel(torch.tensor(float(HIGHEST_BAND)))
     edges = torch.linspace(lowest, highest, BANDS + 2)
-    left, centre, right = edges[:-2, None], edges[1:-1, None], edges[2:, None]
-    rising = (bins - left) / (centre - left)
-    falling = (right - bins) / (right - centre)
+    left, center, right = edges[:-2, None], edges[1:-1, None], edges[2:, None]
+    rising = (bins - left) / (center - left)
+    falling = (right - bins) / (right - center)
     return torch.minimum(rising, falling).clamp(min=0)
 
 
@@ -60,8 +60,8 @@ def level(bands):
 def random_pitch(mouths):
     """Draw a pitch in Hz for each mouth. Shorter tracts tend to have higher voices."""
     tract_length = mouths[:, 6]
-    centre = math.log(150) + (TYPICAL_TRACT - tract_length) * 0.13
-    return torch.exp(torch.normal(centre, torch.tensor(0.28))).clamp(70, 420)
+    center = math.log(150) + (TYPICAL_TRACT - tract_length) * 0.13
+    return torch.exp(torch.normal(center, torch.tensor(0.28))).clamp(70, 420)
 
 
 def simulated_bands(response, pitch, clean=False):
@@ -97,10 +97,10 @@ def simulated_bands(response, pitch, clean=False):
     if clean:
         return level(torch.log(energy + 10 ** -4.5 * loudest))
 
-    # Background noise 12 to 50 dB down, leaning towards either end of the range.
+    # Background noise 12 to 50 dB down, leaning toward either end of the range.
     noise = 10 ** (-(torch.rand(count, 1) * 38 + 12) / 10) * loudest
-    colour = torch.exp(torch.randn(count, 1) * 1.5 * torch.linspace(1, -1, BANDS))
-    energy = energy + noise * colour
+    color = torch.exp(torch.randn(count, 1) * 1.5 * torch.linspace(1, -1, BANDS))
+    energy = energy + noise * color
     return level(torch.log(energy) + torch.randn(count, BANDS) * 0.12)
 
 
@@ -129,7 +129,7 @@ def spectrum(harmonics, power):
 
 
 def listen(samples):
-    """Analyse a 16 kHz recording every 10 ms.
+    """Analyze a 16 kHz recording every 10 ms.
 
     Returns the bands [frames, BANDS], the loudness and the voicing of each
     frame. Voicing is the height of the autocorrelation peak between 64 and

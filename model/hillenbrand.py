@@ -92,7 +92,7 @@ def reference_shapes(physics):
     deviations = torch.cat([shapes[labels == vowel] - means[i] for i, vowel in enumerate(VOWELS)])
     covariance = torch.cov(deviations.T)
 
-    # Neighbouring sections move together, so the covariance is close to
+    # Neighboring sections move together, so the covariance is close to
     # singular. Blending in a little of the identity makes it safe to invert.
     size = len(covariance)
     ridge = 0.15 * covariance.trace() / size + 1e-3

@@ -5,7 +5,7 @@ from hillenbrand.py. Four losses share each step:
 
 - physics: keep reading simulated mouths correctly
 - vowel: real voices should land nearest the reference for their vowel
-- pull: and move towards that reference, only as far as the sound supports it
+- pull: and move toward that reference, only as far as the sound supports it
 - shape: and stay within the range of shapes the simulated mouth can make
 """
 import argparse
@@ -66,13 +66,13 @@ class PossibleShapes:
     """The main directions in which the simulated mouth's shape varies."""
 
     def __init__(self, simulated_gaps):
-        self.centre = simulated_gaps.mean(0)
-        spread = torch.cov((simulated_gaps[::20] - self.centre).T)
+        self.center = simulated_gaps.mean(0)
+        spread = torch.cov((simulated_gaps[::20] - self.center).T)
         self.directions = torch.linalg.eigh(spread)[1][:, -SHAPE_DIRECTIONS:]
 
     def loss(self, shapes):
         """Squared distance from the nearest shape made of those directions."""
-        offset = shapes - self.centre
+        offset = shapes - self.center
         return (offset - offset @ self.directions @ self.directions.T).pow(2).mean()
 
 
@@ -82,8 +82,8 @@ def train(net, mouths, responses, voices, references, steps):
     possible = PossibleShapes(wanted[:, :SECTIONS])
     precision = torch.linalg.inv(references.covariance)
 
-    optimiser = torch.optim.AdamW(net.parameters(), 1e-3, weight_decay=1e-3)
-    schedule = torch.optim.lr_scheduler.OneCycleLR(optimiser, 1.5e-3, steps)
+    optimizer = torch.optim.AdamW(net.parameters(), 1e-3, weight_decay=1e-3)
+    schedule = torch.optim.lr_scheduler.OneCycleLR(optimizer, 1.5e-3, steps)
     start = time.time()
     for step in range(steps):
         batch = torch.randint(0, trainable, (SIMULATED_BATCH,))
@@ -103,9 +103,9 @@ def train(net, mouths, responses, voices, references, steps):
         pull_loss = (support * distance).mean() / PULL_SPREAD
 
         loss = physics_loss + VOWEL_WEIGHT * vowel_loss + pull_loss + SHAPE_WEIGHT * shape_loss
-        optimiser.zero_grad()
+        optimizer.zero_grad()
         loss.backward()
-        optimiser.step()
+        optimizer.step()
         schedule.step()
         if step % 500 == 0:
             print(

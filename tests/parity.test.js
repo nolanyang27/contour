@@ -62,7 +62,7 @@ test("sample voices land on their own side of each pair", () => {
 test("silence is refused, not read", () => assert.equal(vowelMoments(frames(new Float32Array(16000))), null));
 
 const shapeFor = (vowel, rival) => advise({ gap: refs.aim[rival], target: refs.aim[vowel], other: refs.aim[rival], usual: refs.usual, score: 0, goal: "a", rival: "b" });
-test("advice points from the other vowel towards the target", () => {
+test("advice points from the other vowel toward the target", () => {
   assert.match(shapeFor("iy", "ih"), /further forward/);
   assert.match(shapeFor("ih", "iy"), /Lower the front/);
   assert.match(shapeFor("eh", "ae"), /Bring the whole tongue forward/);

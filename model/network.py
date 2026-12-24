@@ -50,7 +50,7 @@ def gaussian_loss(mean, log_variance, target):
 def read_clips(net, clips):
     """One mouth shape per clip: the median over its frames.
 
-    `clips` is an array of unlevelled bands, [clips, frames, BANDS].
+    `clips` is an array of unleveled bands, [clips, frames, BANDS].
     """
     bands = level(torch.as_tensor(clips))
     shapes = net(bands.reshape(-1, BANDS))[0][:, :SECTIONS]

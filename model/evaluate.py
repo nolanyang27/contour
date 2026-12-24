@@ -110,8 +110,8 @@ def as_table(contrasts):
     return [[cell(a, b) for b in VOWELS] for a in VOWELS]
 
 
-def summarise(contrasts):
-    """Mean, best and worst, over the contrasts that count towards the average."""
+def summarize(contrasts):
+    """Mean, best and worst, over the contrasts that count toward the average."""
     counted = {pair: s for pair, s in contrasts.items() if pair not in UNRELIABLE_CONTRASTS}
 
     def describe(pair):
@@ -132,10 +132,10 @@ def simulated_error(net):
     true = gaps(mouths)
     read = net(bands)[0][:, :SECTIONS]
 
-    def millimetres(difference):
+    def millimeters(difference):
         return round(float(difference[:, TONGUE_SECTIONS].abs().mean() * 10), 2)
 
-    return millimetres(read - true), millimetres(true - true.mean(0))
+    return millimeters(read - true), millimeters(true - true.mean(0))
 
 
 def main():
@@ -177,7 +177,7 @@ def main():
 
     seen, seen_count = contrasts_for(final, list(WORD_VOWELS))
     unseen, unseen_count = contrasts_for(held_words, UNSEEN_WORDS)
-    seen_summary, unseen_summary = summarise(seen), summarise(unseen)
+    seen_summary, unseen_summary = summarize(seen), summarize(unseen)
     error, baseline_error = simulated_error(final)
 
     results = {

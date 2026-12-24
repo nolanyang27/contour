@@ -17,7 +17,7 @@ There is no build step. The full write-up of the model and its results is on its
 
 - Recordings: [Speech Commands](https://arxiv.org/abs/1804.03209), Pete Warden, CC BY 4.0
 - Vowel measurements: [Hillenbrand et al., 1995](https://doi.org/10.1121/1.411872)
-- Head and teeth: [GNM Head](https://github.com/google/GNM) by Google, Apache License 2.0, reshaped (licence in `licences/`)
+- Head and teeth: [GNM Head](https://github.com/google/GNM) by Google, Apache License 2.0, reshaped (license in `licenses/`)
 - [three.js](https://threejs.org), MIT, and the [Geist](https://vercel.com/font) typeface, SIL Open Font License
 
-Built for FRONTIER//26. Code under the MIT licence.
+Built for FRONTIER//26. Code under the MIT license.

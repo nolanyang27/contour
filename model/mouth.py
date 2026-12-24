@@ -37,13 +37,13 @@ def random_mouths(count):
     return LOWEST + torch.rand(count, len(PARAMETERS)) * (HIGHEST - LOWEST)
 
 
-def section_centres():
+def section_centers():
     return (torch.arange(SECTIONS) + 0.5) / SECTIONS
 
 
 def gaps(mouths):
     """Distance in cm between the tongue and the roof of the mouth, per section."""
-    where = section_centres()
+    where = section_centers()
     body_position, body_height, tip_position, tip_height, lips = (
         mouths[:, i:i + 1] for i in range(5)
     )
@@ -66,7 +66,7 @@ def areas(mouths):
     """Cross-sectional area in cm^2 of each section."""
     area = 1.8 * gaps(mouths).clamp(min=0.05) ** 1.5
     # Air still passes on both sides of a raised tongue tip.
-    where = section_centres()
+    where = section_centers()
     leak = torch.where((where > 0.6) & (where < 0.94), 0.22, 0.06)
     return torch.maximum(area, leak)
 

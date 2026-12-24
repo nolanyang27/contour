@@ -21,16 +21,16 @@ HELD_BACK = 8192  # simulated mouths kept for the final check
 
 def train(net, mouths, responses, steps):
     wanted = targets(mouths)
-    optimiser = torch.optim.AdamW(net.parameters(), 2e-3, weight_decay=1e-4)
-    schedule = torch.optim.lr_scheduler.OneCycleLR(optimiser, 3e-3, steps)
+    optimizer = torch.optim.AdamW(net.parameters(), 2e-3, weight_decay=1e-4)
+    schedule = torch.optim.lr_scheduler.OneCycleLR(optimizer, 3e-3, steps)
     start = time.time()
     for step in range(steps):
         batch = torch.randint(0, len(mouths), (BATCH,))
         bands = simulated_bands(responses[batch], random_pitch(mouths[batch]))
         loss = gaussian_loss(*net(bands), wanted[batch])
-        optimiser.zero_grad()
+        optimizer.zero_grad()
         loss.backward()
-        optimiser.step()
+        optimizer.step()
         schedule.step()
         if step % 500 == 0:
             print(f"step {step}  loss {loss.item():.3f}  {time.time() - start:.0f} s", flush=True)

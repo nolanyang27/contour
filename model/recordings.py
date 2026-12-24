@@ -65,7 +65,7 @@ class Clip(NamedTuple):
     word: str
     speaker: str
     fold: int
-    bands: np.ndarray  # [FRAMES_PER_CLIP, 48], not yet levelled
+    bands: np.ndarray  # [FRAMES_PER_CLIP, 48], not yet leveled
     file: str
 
 
