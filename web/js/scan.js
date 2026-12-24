@@ -7,7 +7,7 @@ export async function scan(base) {
   const [info, data] = await Promise.all([fetch(base + "head.json").then((r) => r.json()), fetch(base + "head.bin").then((r) => r.arrayBuffer())]);
   const parts = {};
   for (const [name, p] of Object.entries(info)) {
-    if (name === "chains") continue;
+    if (name === "chains" || name === "field") continue;
     const n = p.vertices, g = new T.BufferGeometry(), q = new Uint16Array(data, p.pos, n * 3), pos = new Float32Array(n * 3);
     for (let i = 0; i < pos.length; i++) pos[i] = p.lo[i % 3] + ((p.hi[i % 3] - p.lo[i % 3]) * q[i]) / 65535;
     const small = (at) => new T.BufferAttribute(new Int8Array(data, at, n * 3), 3, true);
@@ -24,5 +24,8 @@ export async function scan(base) {
   // the outline of the cut: lower lip to neck, and neck over the skull to the upper lip
   const { position, jawAt, partAt, roundAt } = parts.skin.attributes;
   const lines = info.chains.map((chain) => chain.map((i) => [position, jawAt, partAt, roundAt].map((a) => [a.getX(i), a.getY(i)])));
-  return { parts, lines };
+  // how far each point of the middle plane is from the mouth: the flowing lines are its level curves
+  const { at, n, lo, hi } = info.field, field = new T.DataTexture(Uint16Array.from(new Uint16Array(data, at, n * n), (v) => T.DataUtils.toHalfFloat(lo + ((hi - lo) * v) / 65535)), n, n, T.RedFormat, T.HalfFloatType);
+  field.minFilter = field.magFilter = T.LinearFilter; field.needsUpdate = true;
+  return { parts, lines, field };
 }

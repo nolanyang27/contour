@@ -35,6 +35,7 @@ if __name__=='__main__':
     F=P['skin']['f'];v=P['skin']['v'][0];N=len(v);E=np.concatenate([F[:,[0,1]],F[:,[1,2]],F[:,[2,0]]]);A=sp.coo_matrix((np.ones(len(E)),(E[:,0],E[:,1])),(N,N)).tocsr();A=((A+A.T)>0).astype(float);A=sp.diags(1/np.asarray(A.sum(1)).ravel())@A
     a=np.array(ao['skin'])
     for _ in range(5): a=.4*a+.6*(A@a)
+    e=np.exp(-((np.abs(v[:,2])-2.97)/1.5)**4-((v[:,1]-4.7)/.6)**4)*(v[:,0]>5.5); a=np.maximum(a,.62*e)   # closed lids meet in a soft line, not a black one
     ao['skin']=a
     pickle.dump(ao,open('/root/w/data/ao.pkl','wb')); info={};buf=b''
     def put(a):
@@ -61,4 +62,5 @@ if __name__=='__main__':
         chains.append(c)
     for c in chains: print(len(c),s['v'][0][c[0]].round(2),s['v'][0][c[-1]].round(2))
     chains.sort(key=len,reverse=True); info['chains']=chains[:2]
+    fl=np.load('/root/w/data/field.npy'); info['field']=dict(at=put(np.round((fl+1)/32*65535).astype(np.uint16)),n=len(fl),lo=-1,hi=31,box=[-20,-23,46])
     out='/root/w/site/web/data/'; open(out+'head.bin','wb').write(buf); json.dump(info,open(out+'head.json','w')); print(len(buf))

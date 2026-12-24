@@ -49,15 +49,17 @@ yy=base[:,1]; front=ss(.108,.116,base[:,2])*skn
 inside=ss(up+.0009,up-.0016,yy)*ss(dn-.0014,dn+.0022,yy)*reach**.5
 belly=np.where(yy>sy,np.exp(-((yy-(sy+.45*(up-sy)))/.0045)**2),np.exp(-((yy-(sy+.5*(dn-sy)))/.0058)**2))
 LIP=front*ss(up+.0004,up-.0012,yy)*ss(dn-.0010,dn+.0014,yy)*np.clip(reach*4,0,1)
-base[:,2]+=front*(.0010*inside+np.where(yy>sy,.0026,.0027)*belly*reach**.6)
+base[:,2]+=front*(.0010*inside+np.where(yy>sy,.0031,.0032)*belly*reach**.6)
 # a narrower mouth, softer corners
 mw=np.exp(-(((base-[0,sy,.128])/[.036,.017,.026])**4).sum(1)); base[:,0]*=1-.115*mw*skn
+for side in ('left','right'):
+    e=base[G[side+'_eye']].mean(0); q=base-e; k_=.13*np.exp(-(q[:,0]/.021)**4-(q[:,1]/.013)**4)*skn*(q[:,2]>-.006); base[:,0]+=k_*q[:,0]; base[:,1]+=k_*q[:,1]
 # lids: a domed upper lid with a gentle crease above it
 for side in ('left','right'):
     e=base[G[side+'_eye']].mean(0); dx=(base[:,0]-e[0])/.0145; dy=base[:,1]-e[1]; f=(base[:,2]>e[2])*skn
-    arc=.0072-.0042*dx**2; base[:,2]-=f*.0021*np.exp(-((dy-arc)/.0015)**2)*np.exp(-dx**4); base[:,2]+=f*.0024*np.exp(-((dy-arc*.40)/.0036)**2)*np.exp(-dx**4)
+    arc=.0084-.0046*dx**2; base[:,2]-=f*.0027*np.exp(-((dy-arc)/.0015)**2)*np.exp(-dx**4); base[:,2]+=f*.0031*np.exp(-((dy-arc*.42)/.0042)**2)*np.exp(-dx**4)
 # a slimmer neck
-nk=ss(.205,.175,base[:,1])*ss(.115,.140,base[:,1]); base[:,0]*=1-.09*nk
+nk=ss(.205,.175,base[:,1])*ss(.115,.140,base[:,1]); base[:,0]*=1-.15*nk
 # structure: cheekbones, hollow below them, jaw line, chin, slimmer nose
 def push(c,r,v):
     c=np.array(c); 
@@ -69,7 +71,7 @@ push([.050,.246,.086],[.014,.014,.022],np.array([-.0017,0,-.0009])*FACE)
 push([.052,.216,.050],[.016,.011,.022],np.array([.0030,-.0010,0])*FACE)
 push([.036,.203,.086],[.016,.008,.020],np.array([.0014,-.0008,.0010])*FACE)
 push([0,.200,.122],[.016,.010,.020],np.array([0,-.0008,.0026])*FACE)
-nz=G['nose_region']*1.; base[:,0]*=1-.17*FACE*ss(.292,.266,base[:,1])*ss(.112,.124,base[:,2])*ss(.244,.250,base[:,1])
+nz=G['nose_region']*1.; base[:,0]*=1-.23*ss(.292,.262,base[:,1])*ss(.112,.124,base[:,2])*ss(.244,.250,base[:,1])
 push([0,.2620,.1440],[.010,.009,.012],np.array([0,.0016,-.0022])*FACE)
 push([0,.292,.128],[.006,.012,.012],np.array([0,0,.0012])*FACE)
 # calm brow: smooth the skin between and above the eyes
@@ -81,6 +83,9 @@ wt=.8*np.exp(-(((base-[0,.266,.140])/[.009,.010,.012])**2).sum(1))*skn; wc=np.ma
 for side in ('left','right'):
     e=base[G[side+'_eye']].mean(0); wc=np.maximum(wc,.8*np.exp(-((base[:,0]-e[0])/.014)**2-((base[:,1]-e[1]+.0125)/.0055)**2)*skn*ss(.08,.09,base[:,2]))
 for _ in range(22): base+= (np.maximum(wb,wc)*.5)[:,None]*(A_@base-base)
+# proportions: a shorter middle of the face and chin, a slightly wider skull; the mouth itself stays where it is
+yt=(base[:,1]-.2319)*100-1.25+OFF[1]; base[:,0]*=1.022+.026*ss(-1.,4.,yt); base[:,1]+=(-.85*ss(1.2,5.3,yt)+.36*ss(-2.6,-5.4,yt))/100
+base[:,1]-=.0026*np.exp(-((yt-1.2)/1.0)**2)*skn*ss(.06,.09,base[:,2]); base[:,1]-=.006*ss(-6.5,-11.,yt)
 ulm=UL&mid; llm=LL&mid; ulmid=ulm
 def off(ix,d): return np.repeat([d],ix.sum(),0)
 ANG=.16; J=solve([(lt,rot(base[lt],ANG),1.),(ut,np.zeros((ut.sum(),3)),1.),(ulmid,off(ulmid,[0,-.0006,-.0008]),.6)],lam=.0004)

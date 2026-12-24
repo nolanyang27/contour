@@ -1,7 +1,7 @@
 // The cutaway: the middle of the head, seen from the side. Only the parts that shape a vowel, each a clean solid piece.
 // The teeth, gums and lips come from the head model; the tongue and the walls of the throat follow the model's estimate.
 import * as T from "../vendor/three.js";
-import { uniforms } from "./materials.js";
+import { FLOW, uniforms } from "./materials.js";
 import { Sheet } from "./sheet.js";
 import { Slab } from "./slab.js";
 import { clamp, curve, even, gapAt, hinge, jawAngle, mix, smooth, surface, swing, wall, wallAt } from "./tract.js";
@@ -27,7 +27,7 @@ function matter(color, more = {}, { fade = 0, extra = "", shade = "", deep = tru
         ${extra}`)
       .replace("#include <opaque_fragment>", `
         ${shade}
-        outgoingLight *= mix(vec3(1.0), ${deep ? "vec3(0.02 + 0.30 * smoothstep(5.4, 8.2, vAt.x))" : "mix(vec3(0.10, 0.02, 0.03), vec3(0.94, 0.90, 0.90), smoothstep(5.4, 8.1, vAt.x))"}, front);   // through open lips, the mouth gets darker with depth
+        outgoingLight *= mix(vec3(1.0), ${deep ? "vec3(0.02 + 0.30 * smoothstep(5.4, 8.2, vAt.x))" : "mix(vec3(0.10, 0.02, 0.03), vec3(0.80, 0.75, 0.76), smoothstep(5.4, 8.1, vAt.x))"}, front);   // through open lips, the mouth gets darker with depth
         ${deep ? "outgoingLight += vec3(0.020, 0.004, 0.009) * front;" : ""}
         ${fade ? `float away = length((vAt.xy - vec2(4.6, -1.6)) * vec2(1.0, 0.92)); diffuseColor.a *= smoothstep(${(fade + 2.6).toFixed(1)}, ${(fade - 1.2).toFixed(1)}, away);` : ""}
         diffuseColor.a *= form;
@@ -37,17 +37,19 @@ function matter(color, more = {}, { fade = 0, extra = "", shade = "", deep = tru
   return m;
 }
 /** Smoked glass: a dark body with a fine bright line just inside its edge, and a soft sheen. */
-function glass(body, edge, solid, glow) {
+function glass(body, edge, solid, glow, lined = false) {
   return new T.ShaderMaterial({
     uniforms: { ...uniforms, body: { value: new T.Vector3(...body) }, edge: { value: new T.Vector3(...edge) } }, transparent: true, side: T.DoubleSide,
     vertexShader: "attribute float lip; varying float vLip; varying vec3 at, n, eye; void main() { vLip = lip; at = position; vec4 m = modelViewMatrix * vec4(position, 1.0); eye = -m.xyz; n = normalMatrix * normal; gl_Position = projectionMatrix * m; }",
-    fragmentShader: `uniform vec3 body, edge; uniform float form, voice, warmth; varying float vLip; varying vec3 at, n, eye;
+    fragmentShader: `${lined ? FLOW : ""} uniform vec3 body, edge; uniform float form, voice, warmth, time, fine; varying float vLip; varying vec3 at, n, eye;
       void main() {
         vec3 N = normalize(n), V = normalize(eye), R = reflect(-V, N);
         float away = length((at.xy - vec2(5.2, -1.6)) * vec2(1.0, 0.95)), near = exp(-pow(distance(at.xy, vec2(5.2, -1.4)) / 5.0, 2.0));
         float rim = smoothstep(0.30, 0.62, vLip) * smoothstep(1.0, 0.72, vLip), sheen = exp((dot(R, normalize(vec3(-0.35, 0.75, 0.6))) - 1.0) * 9.0);
         vec3 c = body * (0.75 + 1.5 * near * (0.8 + 0.4 * voice)) + edge * (${glow.toFixed(2)} * rim * (0.55 + 0.45 * near) + 0.10 * sheen);
-        gl_FragColor = vec4(c, clamp(${solid.toFixed(2)} + rim, 0.0, 1.0) * smoothstep(10.4, 6.2, away) * form);
+        float a = clamp(${solid.toFixed(2)} + rim, 0.0, 1.0) * smoothstep(10.4, 6.2, away);
+        ${lined ? "vec4 l = flowing(onPlane(at), time, fine); float b = max(a, l.a); c = (c * a + l.rgb * l.a) / max(b, 1e-4); a = b;" : ""}
+        gl_FragColor = vec4(c, a * form);
         #include <colorspace_fragment>
       }`,
   });
@@ -59,12 +61,9 @@ export class Mouth {
     this.group = new T.Group(); this.lipJaw = this.jaw = this.part = this.round = 0; this.near = []; this.slabs = [];
     const piece = (name, material, options, order = 0) => { const s = this[name] = new Slab(material, options); this.slabs.push(s.mesh); s.mesh.renderOrder = order; this.group.add(s.mesh); return s; };
     // everything that only holds the mouth together is smoked glass; colour is kept for what shapes the sound
-    const smoke = glass([0.030, 0.017, 0.026], [1.0, 0.56, 0.38], 0.80, 0.55), bone = glass([0.135, 0.115, 0.115], [1.0, 0.86, 0.72], 0.88, 0.75), soft = glass([0.150, 0.040, 0.052], [1.0, 0.50, 0.46], 0.92, 0.75);
+    const smoke = glass([0.030, 0.017, 0.026], [1.0, 0.56, 0.38], 0.96, 0.55, true);
     for (const name of ["head", "chin"]) piece(name, smoke, { round: 0.13, deep: 0.45, tuck: 0.05 }, 1).mesh.castShadow = false;
-    for (const name of ["gumUp", "gumLow", "velum"]) piece(name, soft, { z: 0.05, round: 0.12, deep: 0.3 }, 2);
-    for (const name of ["palate", "mandible"]) piece(name, bone, { z: 0.08, round: 0.14, deep: 0.3 }, 2);
     piece("floor", glass([0.085, 0.018, 0.026], [1.0, 0.5, 0.46], 0.96, 0.12), { z: -0.02, round: 0.1, deep: 0.2 }, 1); piece("airway", glass([0.050, 0.010, 0.016], [1.0, 0.5, 0.46], 0.9, 0.0), { z: -1.5, round: 0.05, deep: 0.1 }, 0);
-    piece("lid", soft, { z: 0.05, round: 0.05, deep: 0.4 }, 2);
     this.anchor = { value: new T.Vector2(6.6, -3.6) };
     const muscle = matter("#9d1b29", { roughness: 0.62, clearcoat: 0.10, clearcoatRoughness: 0.5, specularIntensity: 0.3, envMapIntensity: 0.06 }, { extra: `
       vec2 root = vAt.xy - fan; float turn = atan(root.y, -root.x), far = length(root);
@@ -91,7 +90,7 @@ export class Mouth {
       (low ? this.hang : this.group).add(m, twin);
     };
     place("upper", tooth()); place("ugum", gum()); place("lower", tooth(), true); place("lgum", gum(), true);
-    place("sock", matter("#5a2831", { roughness: 0.6, envMapIntensity: 0.15 }, { extra: "if (abs(vAt.z) < 1.7 * (1.0 - front) || vAt.x > mix(7.3, 6.9, front)) discard;", shade: "outgoingLight *= 0.55;" }));
+    place("sock", matter("#5a2831", { roughness: 0.6, envMapIntensity: 0.15 }, { extra: "if (abs(vAt.z) < 1.7 * (1.0 - front) || vAt.x > mix(7.3, 6.9, front) || abs(vAt.y + 1.45) > 1.15) discard;", shade: "outgoingLight *= 0.55;" }));
     // the outline of the cut: keep every point near the lips, fewer elsewhere
     const thin = (line) => line.filter(([p], i) => (p[0] > 7 && Math.abs(p[1] + 1.2) < 2.2) || i % 3 === 0 || i === line.length - 1);
     [this.low, this.high] = lines[0][0][0][1] < -2 && lines[0][0][0][0] > 5 ? lines.map(thin) : [lines[1], lines[0]].map(thin);
@@ -107,9 +106,6 @@ export class Mouth {
   /** The pieces that never move. */
   still() {
     this.roofLine = wall.filter((p, i) => p.s < 0.845 && i % 3 === 0).map((p) => [p.x, p.y]);
-    this.palate.set([roundOff([[8.05, 1.0], [7.2, 1.3], [5.6, 1.32], [4.3, 1.2], [3.8, 1.02], [4.3, 0.86], [5.3, 0.88], [6.3, 0.66], [6.95, 0.28], [7.4, -0.12], [7.72, -0.3], [7.98, -0.2], [8.12, 0.3]], 5)]);
-    this.velum.set([roundOff([[4.05, 1.02], [3.2, 1.12], [2.2, 0.98], [1.3, 0.56], [0.72, -0.12], [0.5, -0.72], [0.56, -1.12], [0.72, -1.2], [0.84, -0.92], [1.08, -0.42], [1.7, 0.1], [2.6, 0.42], [3.4, 0.6], [4.0, 0.7]], 5)]);
-    this.gumUp.set([roundOff([[8.12, 0.55], [8.34, 0.0], [8.38, -0.38], [8.1, -0.5], [7.78, -0.56], [7.3, -0.46], [6.85, -0.04], [6.1, 0.4], [5.2, 0.62], [4.1, 0.64], [3.9, 0.86], [6.0, 0.95], [7.4, 0.95]], 5)]);
     // side walls of the throat and the vault of the palate
     const n = this.lining.n;
     for (let i = 0; i <= n; i++) {
@@ -123,29 +119,32 @@ export class Mouth {
   /** `awake` is 0 while the face is closed and at rest, and 1 when the head is open. */
   pose(gap, awake = 1) {
     const lips = clamp(gapAt(gap, 0.985), 0, 1.9);
-    this.jaw = jawAngle(gap) * awake; this.lipJaw = this.jaw / FULL;
+    this.jaw = jawAngle(gap) * awake * (1 - 0.15 * (this.front ?? 0)); this.lipJaw = this.jaw / FULL;
     this.part = clamp((lips - 1.5 * this.lipJaw) / 0.76, -1.95 * this.lipJaw, 1.25);
     this.round = smooth(0.75, 0.2, lips);
-    this.part *= awake; this.round *= awake;
+    this.part *= awake * (1 - 0.35 * (this.front ?? 0)); this.round *= awake;
     Object.assign(uniforms.jaw, { value: this.lipJaw }); uniforms.part.value = this.part; uniforms.round.value = this.round;
     if (!this.loaded) return;
     this.hang.rotation.z = -this.jaw;
     // seen from the front, the lips frame the teeth: the upper row shows a little more, the lower row a little less
     const show = 0.2 * (this.front ?? 0) * smooth(0.2, 0.7, this.lipJaw + this.part);
-    for (const m of this.rows ??= [this.hang, this.group].flatMap((g) => g.children.filter((c) => c.name))) m.position.y = (m.name === "low" ? -hinge[1] : 0) - show * (m.name === "low" ? 0.7 : 1);
+    for (const m of this.rows ??= [this.hang, this.group].flatMap((g) => g.children.filter((c) => c.name))) m.position.y = (m.name === "low" ? -hinge[1] : 0) - show * (m.name === "low" ? 1.1 : 0.9);
     const drop = ([x, y], by) => swing([x, y], this.jaw * by), jawed = (p) => p.map((q) => drop(q, 1));
 
     // upper face, back of the head and neck, down to the roof of the mouth
     const roof = this.roofLine, high = this.posed(this.high);
-    this.head.set([[...high, [7.55, -0.05], ...roof.toReversed(), [-0.55, -7.4], [-1.0, -9.0], [-1.7, -12.0], [-2.4, -15.0]]]);
+    // between lip and palate the edge follows the gum, so that only the crown of the front tooth stands free
+    while (high.at(-1)[0] < 8.5) high.pop();
+    const collar = curve([[8.44, 0.0], [8.42, -0.3], [8.2, -0.47], [7.85, -0.55], [7.4, -0.44], [7.05, -0.16]], 4);
+    this.head.set([[...high, ...collar, ...roof.toReversed(), [-0.55, -7.4], [-1.0, -9.0], [-1.7, -12.0], [-2.4, -15.0]]]);
     // lower lip, chin, front of the neck, and the floor of the mouth
     const bed = curve([[1.35, -9.0], [1.5, -7.4], [1.7, -6.5], [2.3, -5.7], [3.3, -4.9], [4.7, -4.2], [6.0, -3.7], [6.75, -3.2], [7.1, -2.75]], 5).map((p) => drop(p, smooth(1.4, 6.2, p[0])));
-    this.chin.set([[...this.posed(this.low), [0.1, -15.0], [0.75, -12.0], ...bed]]);
+    const low = this.posed(this.low); while (low[0][0] < 8.42) low.shift();
+    const cuff = this.cuff = jawed(curve([[7.12, -2.72], [7.22, -2.35], [7.5, -2.06], [7.86, -1.95], [8.14, -2.05], [8.24, -2.35], [8.2, -2.7]], 4));
+    this.chin.set([[...low, [0.1, -15.0], [0.75, -12.0], ...bed.slice(0, -1), ...cuff]]);
     // the floor of the mouth under the tongue, and the open airway below it
     this.floor.set([jawed([[7.25, -2.35], [7.3, -3.0], [6.9, -3.75], [6.0, -4.1], [4.8, -4.6], [3.4, -5.2], [3.2, -3.6], [4.6, -3.0], [5.8, -2.75], [6.7, -2.55]])]);
     this.airway.set([[...this.roofLine.slice(0, 14).toReversed(), [-0.55, -7.4], [-1.0, -9.0], [-1.7, -12.0], [0.75, -12.0], ...bed.slice(0, 18), [2.6, -4.0]]]);
-    this.gumLow.set([jawed(roundOff([[8.24, -2.05], [8.3, -2.5], [8.12, -3.0], [7.5, -3.4], [6.95, -3.5], [7.0, -2.95], [7.35, -2.3], [7.72, -1.98], [8.0, -1.95]], 5))]);
-    this.mandible.set([jawed(roundOff([[7.36, -2.42], [7.72, -2.3], [8.0, -2.42], [8.02, -3.1], [7.86, -3.75], [7.98, -4.4], [8.0, -4.85], [7.66, -5.2], [7.1, -5.22], [6.68, -4.9], [6.58, -4.3], [6.72, -3.7], [7.02, -2.95]], 5))]);
     this.lick(gap);
   }
 
@@ -170,12 +169,5 @@ export class Mouth {
       }
     }
     this.back.done();
-    // the epiglottis lies just behind the root and is carried by it
-    const front = [], rear = [], at = (y) => { let i = 0; while (i < n / 2 && top[i + 1][1] < y) i++; return y < root[1] ? mix(1.95, root[0], smooth(-6.6, root[1], y)) : mix(top[i][0], top[i + 1][0], clamp((y - top[i][1]) / (top[i + 1][1] - top[i][1] || 1), 0, 1)); };
-    for (let k = 0; k <= 7; k++) {
-      const y = mix(-6.1, -4.0, k / 7), x = at(y) - 0.13, thick = 0.2 * Math.sqrt(1 - (k / 7.4) ** 4) + 0.02, back = wall[0].x + 0.36;
-      front.push([Math.max(x, back + 0.09), y]); rear.push([Math.max(x - thick, back), y - 0.03]);
-    }
-    this.lid.set([roundOff([...front, ...rear.toReversed()], 4)]);
   }
 }
