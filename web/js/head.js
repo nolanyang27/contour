@@ -54,7 +54,7 @@ export class Head {
   build() {
     this.mouth = new Mouth(); this.scene.add(this.mouth.group);
     this.goal = new Glow(BLUE, 80); this.guess = new Glow("#a9ccff", 80, { dashed: true });
-    this.air = new Particles(PHONE ? 1800 : 3600);
+    this.air = new Particles(PHONE ? 2600 : 5200);
     this.scene.add(this.goal.mesh, this.guess.mesh, backdrop(), this.air.mesh);
   }
   /** Lets people turn the head: drag sideways anywhere that is not a control. It keeps turning a little when let go. */

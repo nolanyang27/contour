@@ -61,6 +61,7 @@ export function story({ head, refs, net, onScene }) {
     const covered = at.y > cover[0] && at.y < cover[1] && scrollY > cover[0] && scrollY < cover[1];
     mark.style.top = `calc(${clamp(at.y / long, 0, 1) * 100}% - 1.1rem)`;
     jump ||= head.asleep && !covered;                        // it wakes up where it should be, not where it was
+    document.body.style.setProperty("--left", (1 - smooth(0.12, 0.5, at.y / innerHeight)).toFixed(3));   // the title is gone before it reaches the top bar
     head.canvas.classList.toggle("away", covered); head.asleep = covered;
 
     let i = holds.findLastIndex(([start]) => start <= at.y); if (i < 0) i = 0;
