@@ -23,7 +23,7 @@ export const FLOW = `
     return mix(mix(texture2D(field, t).r, texture2D(field, vec2(s.x, t.y)).r, u.x), mix(texture2D(field, vec2(t.x, s.y)).r, texture2D(field, s).r, u.x), u.y);
   }
   // where the line of sight through a point meets the middle plane
-  vec2 onPlane(vec3 a) { vec3 way = a - cameraPosition; return (cameraPosition - way * (cameraPosition.z / way.z)).xy; }
+  vec2 onPlane(vec3 a) { vec3 way = a - cameraPosition; way.z = min(way.z, -1e-3); return (cameraPosition - way * (cameraPosition.z / way.z)).xy; }
   vec4 flowing(vec2 p, float time, float fine) {
     vec2 q = p + 0.42 * vec2(sin(p.y * 0.34 + time * 0.21) + 0.5 * sin(p.y * 0.19 - time * 0.13), cos(p.x * 0.30 - time * 0.17) + 0.5 * cos(p.x * 0.17 + time * 0.11));
     float h = height(q), k = h / 0.72 - time * 0.06, w = max(fwidth(h) / 0.72, 1e-4), line = 1.0 - smoothstep(0.5 * w, 1.6 * w, abs(fract(k) - 0.5));
@@ -47,20 +47,20 @@ const skin = (fragmentShader, more) => new T.ShaderMaterial({ uniforms, vertexSh
 const near = "uniform float wipe; varying vec3 at; ";
 
 /** Writes only depth, so that the polished face shows one surface and not everything behind it. */
-export const mask = () => skin(`${near} void main() { if (at.z > 0.0 && at.x > wipe - 2.6 * step(wipe, 11.0)) discard; gl_FragColor = vec4(0.0); }`, { colorWrite: false, side: T.DoubleSide, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 2 });
+export const mask = () => skin(`${near} void main() { if (at.z > 0.0 && at.x > wipe - 2.6) discard; gl_FragColor = vec4(0.0); }`, { colorWrite: false, side: T.DoubleSide, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 2 });
 
-/** The face: polished chrome with a thin film of colour. The skull above the brow is clear, and lit from within. */
+/** The face: polished chrome with a thin film of color. The skull above the brow is clear, and lit from within. */
 export const polished = () => skin(`${near} ${FLOW}
   uniform float voice, form, warmth, focus, time, fine; varying vec3 n, broad, eye; varying float shade, vLip;
   // thin lines, evenly spaced
-  float contours(float depth, float step1) { float d = depth / step1, w = fwidth(d); return (1.0 - smoothstep(0.5 * w, 1.6 * w, abs(fract(d) - 0.5))) * smoothstep(0.32, 0.06, w) * fine; }
+  float contours(float depth, float step1) { float d = depth / step1, w = max(fwidth(d), 1e-4); return (1.0 - smoothstep(0.5 * w, 1.6 * w, abs(fract(d) - 0.5))) * smoothstep(0.32, 0.06, w) * fine; }
   // a large soft light, seen in the reflection
   float lamp(vec3 r, vec3 to, float tight) { return exp((dot(r, normalize(to)) - 1.0) * tight); }
   void main() {
     if (at.z > 0.0 && at.x > wipe) discard;
     vec3 V = normalize(eye), N = normalize(n); float inner = 0.0;
     if (dot(N, V) < 0.0) { N = -N; inner = 1.0; }
-    if (inner > 0.5 && at.z > 0.0 && at.x > wipe - 2.6 && wipe < 9.0) discard;
+    if (inner > 0.5 && at.z > 0.0 && (at.x > wipe - 2.6 || at.x < 6.0 + 5.0 * smoothstep(14.0, 13.0, wipe))) discard;   // the inside of the near half is never needed, except behind the lips
     vec2 eyeAt = (vec2(abs(at.z), at.y) - vec2(2.97, 4.92)) / vec2(1.65, 0.75); float lid = exp(-dot(eyeAt, eyeAt)) * smoothstep(4.0, 5.5, at.x);
     float calm = smoothstep(3.0, 3.6, at.y) * smoothstep(5.6, 4.6, at.y) * smoothstep(4.0, 5.5, at.x);   // no ripples between lid and brow
     // the broad shape of the face carries the reflections, and the fine shape only bends them
@@ -105,7 +105,7 @@ export const polished = () => skin(`${near} ${FLOW}
     c *= 1.25; c = c * (2.51 * c + 0.03) / (c * (2.43 * c + 0.59) + 0.14);
     gl_FragColor = vec4(c, a * neck * form);
     #include <colorspace_fragment>
-  }`, { side: T.DoubleSide, depthWrite: false, forceSinglePass: false });   // the inside first, then the outside over it
+  }`, { side: T.DoubleSide, depthWrite: false });
 
 /** Black, with slow curved light and a warm glow behind the head. */
 export function backdrop() {
