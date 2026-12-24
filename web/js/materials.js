@@ -49,7 +49,7 @@ const near = "uniform float wipe; varying vec3 at; ";
 /** Writes only depth, so that the polished face shows one surface and not everything behind it. */
 export const mask = () => skin(`${near} void main() { if (at.z > 0.0 && at.x > wipe - 2.6) discard; gl_FragColor = vec4(0.0); }`, { colorWrite: false, side: T.DoubleSide, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 2 });
 
-/** The face: polished chrome with a thin film of color. The skull above the brow is clear, and lit from within. */
+/** The face: polished chrome with a thin film of colour. The skull above the brow is clear, and lit from within. */
 export const polished = () => skin(`${near} ${FLOW}
   uniform float voice, form, warmth, focus, time, fine; varying vec3 n, broad, eye; varying float shade, vLip;
   // thin lines, evenly spaced
@@ -99,6 +99,11 @@ export const polished = () => skin(`${near} ${FLOW}
     float mouthy = smoothstep(9.2, 8.8, at.x) * smoothstep(0.9, 0.5, abs(at.y + 1.25) - 1.3 * smoothstep(9.15, 8.75, at.x)) * smoothstep(6.4, 7.2, at.x) * smoothstep(2.9, 2.5, abs(at.z)) * max(inner, smoothstep(0.50, 0.20, shade));
     c = mix(c, vec3(0.115, 0.022, 0.028) * (0.25 + 0.75 * facing), mouthy); a = mix(a, 1.0, mouthy);
     if (at.z > 0.0) a *= smoothstep(wipe, wipe - 2.6, at.x);
+    // seen from the side, the cut draws the profile; the far eye, brow and cheek would only peek past it in slivers. The lips stay
+    if (at.z < 0.0 && inner < 0.5) {
+      float turnedAway = smoothstep(0.52, 0.78, abs(normalize(cameraPosition - vec3(4.6, cameraPosition.y, 0.0)).x)), lips = smoothstep(-3.0, -2.5, at.y) * smoothstep(0.1, -0.4, at.y);
+      a *= mix(1.0, max(turnedAway, lips), smoothstep(-7.0, -15.0, wipe) * smoothstep(-1.0, 1.0, at.x));
+    }
     // behind the cut, the flowing lines run on over the back of the head and the neck
     if (lines > 0.01 && at.z < 0.0) { vec4 l = flowing(onPlane(at), time, fine); c += l.rgb * l.a * max(smoothstep(1.0, -2.0, at.x), smoothstep(-5.5, -7.5, at.y)); }
     float neck = smoothstep(-16.0, -8.5, at.y + 0.12 * at.x - 0.75 * max(0.0, abs(at.z) - 5.0));

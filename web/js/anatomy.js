@@ -45,9 +45,9 @@ function glass(body, edge, solid, glow, lined = false) {
       void main() {
         vec3 N = normalize(n), V = normalize(eye), R = reflect(-V, N);
         float away = length((at.xy - vec2(5.2, -1.6)) * vec2(1.0, 0.95)), near = exp(-pow(distance(at.xy, vec2(5.2, -1.4)) / 5.0, 2.0));
-        float rim = smoothstep(0.30, 0.62, vLip) * smoothstep(1.0, 0.72, vLip), sheen = exp((dot(R, normalize(vec3(-0.35, 0.75, 0.6))) - 1.0) * 9.0);
+        float rim = smoothstep(0.02, 0.45, vLip) * smoothstep(1.0, 0.70, vLip), sheen = exp((dot(R, normalize(vec3(-0.35, 0.75, 0.6))) - 1.0) * 9.0);
         vec3 c = body * (0.75 + 1.5 * near * (0.8 + 0.4 * voice)) + edge * (${glow.toFixed(2)} * rim * (0.55 + 0.45 * near) + 0.10 * sheen);
-        float a = clamp(${solid.toFixed(2)} + rim, 0.0, 1.0) * smoothstep(10.4, 6.2, away);
+        float a = clamp(${solid.toFixed(2)} + rim, 0.0, 1.0) * smoothstep(10.4, 6.2, away) * smoothstep(0.0, 0.16, vLip);   // the wall behind the edge fades out, so the outline stays soft
         ${lined ? "vec4 l = flowing(onPlane(at), time, fine); float b = max(a, l.a); c = (c * a + l.rgb * l.a) / max(b, 1e-4); a = b;" : ""}
         gl_FragColor = vec4(c, a * form);
         #include <colorspace_fragment>
@@ -60,15 +60,15 @@ export class Mouth {
   constructor() {
     this.group = new T.Group(); this.lipJaw = this.jaw = this.part = this.round = 0; this.near = []; this.slabs = [];
     const piece = (name, material, options, order = 0) => { const s = this[name] = new Slab(material, options); this.slabs.push(s.mesh); s.mesh.renderOrder = order; this.group.add(s.mesh); return s; };
-    // everything that only holds the mouth together is smoked glass; color is kept for what shapes the sound
-    const smoke = glass([0.030, 0.017, 0.026], [1.0, 0.56, 0.38], 0.96, 0.55, true);
-    for (const name of ["head", "chin"]) piece(name, smoke, { round: 0.13, deep: 0.45, tuck: 0.05 }, 1).mesh.castShadow = false;
+    // everything that only holds the mouth together is smoked glass; colour is kept for what shapes the sound
+    const smoke = glass([0.030, 0.017, 0.026], [1.0, 0.56, 0.38], 1, 0.55, true);
+    for (const name of ["head", "chin"]) piece(name, smoke, { z: 0.03, round: 0.17, deep: 0.48, tuck: 0.03 }, 1).mesh.castShadow = false;
     piece("floor", glass([0.085, 0.018, 0.026], [1.0, 0.5, 0.46], 0.96, 0.12), { z: -0.02, round: 0.1, deep: 0.2 }, 1); piece("airway", glass([0.050, 0.010, 0.016], [1.0, 0.5, 0.46], 0.9, 0.0), { z: -1.5, round: 0.05, deep: 0.1 }, 0);
     this.anchor = { value: new T.Vector2(6.6, -3.6) };
     const muscle = matter("#9d1b29", { roughness: 0.62, clearcoat: 0.10, clearcoatRoughness: 0.5, specularIntensity: 0.3, envMapIntensity: 0.06 }, { extra: `
       vec2 root = vAt.xy - fan; float turn = atan(root.y, -root.x), far = length(root);
-      float fiber = noise(vec2(turn * 46.0, far * 0.9)) * 0.6 + noise(vec2(turn * 110.0, far * 1.6)) * 0.4;
-      diffuseColor.rgb *= mix(1.0, 0.70 + 0.52 * fiber, 0.55 * smoothstep(0.3, 1.0, vLip) * smoothstep(0.2, 1.6, far));
+      float fibre = noise(vec2(turn * 46.0, far * 0.9)) * 0.6 + noise(vec2(turn * 110.0, far * 1.6)) * 0.4;
+      diffuseColor.rgb *= mix(1.0, 0.70 + 0.52 * fibre, 0.55 * smoothstep(0.3, 1.0, vLip) * smoothstep(0.2, 1.6, far));
       diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.45, 0.06, 0.12), 0.70 * smoothstep(4.6, 0.4, far) * smoothstep(0.4, 1.0, vLip));` });
     const inner = muscle.onBeforeCompile; muscle.onBeforeCompile = (s) => { inner(s); s.uniforms.fan = this.anchor; s.fragmentShader = s.fragmentShader.replace("#include <common>", "#include <common>\nuniform vec2 fan;"); };
     piece("tongue", muscle, { z: 0.16, round: 0.62, deep: 0.5, plump: true }, 3);
@@ -94,7 +94,7 @@ export class Mouth {
     // the outline of the cut: keep every point near the lips, fewer elsewhere
     const thin = (line) => line.filter(([p], i) => (p[0] > 7 && Math.abs(p[1] + 1.2) < 2.2) || i % 3 === 0 || i === line.length - 1);
     [this.low, this.high] = lines[0][0][0][1] < -2 && lines[0][0][0][0] > 5 ? lines.map(thin) : [lines[1], lines[0]].map(thin);
-    // how much room there is for the tongue between the lower teeth, every half centimeter from x = 2
+    // how much room there is for the tongue between the lower teeth, every half centimetre from x = 2
     this.room = Array.from({ length: 13 }, (_, k) => {
       let w = 2.15; for (const name of ["lower", "lgum"]) { const p = parts[name].attributes.position; for (let i = 0; i < p.count; i++) if (Math.abs(p.getX(i) - 2 - k / 2) < 0.4 && p.getY(i) > -2.6 && p.getZ(i) < -0.3) w = Math.min(w, -p.getZ(i)); } return w - 0.1;
     });
@@ -134,16 +134,15 @@ export class Mouth {
     const drop = ([x, y], by) => swing([x, y], this.jaw * by), jawed = (p) => p.map((q) => drop(q, 1));
 
     // upper face, back of the head and neck, down to the roof of the mouth
-    const roof = this.roofLine, high = this.posed(this.high);
+    const roof = this.roofLine, high = this.posed(this.high).slice(0, this.highCount);
     // between lip and palate the edge follows the gum, so that only the crown of the front tooth stands free
-    high.length = this.highCount;
     const collar = curve([[8.44, 0.0], [8.42, -0.3], [8.2, -0.47], [7.85, -0.55], [7.4, -0.44], [7.05, -0.16]], 4);
-    this.head.set([[...high, ...collar, ...roof.toReversed(), [-0.55, -7.4], [-1.0, -9.0], [-1.7, -12.0], [-2.4, -15.0]]]);
+    this.head.set([[...curve(high, 2), ...collar, ...roof.toReversed(), [-0.55, -7.4], [-1.0, -9.0], [-1.7, -12.0], [-2.4, -15.0]]]);
     // lower lip, chin, front of the neck, and the floor of the mouth
     const bed = curve([[1.35, -9.0], [1.5, -7.4], [1.7, -6.5], [2.3, -5.7], [3.3, -4.9], [4.7, -4.2], [6.0, -3.7], [6.75, -3.2], [7.1, -2.75]], 5).map((p) => drop(p, smooth(1.4, 6.2, p[0])));
     const low = this.posed(this.low).slice(this.lowSkip);
     const cuff = this.cuff = jawed(curve([[7.12, -2.72], [7.22, -2.35], [7.5, -2.06], [7.86, -1.95], [8.14, -2.05], [8.24, -2.35], [8.2, -2.7]], 4));
-    this.chin.set([[...low, [0.1, -15.0], [0.75, -12.0], ...bed.slice(0, -1), ...cuff]]);
+    this.chin.set([[...curve(low, 2), [0.1, -15.0], [0.75, -12.0], ...bed.slice(0, -1), ...cuff]]);
     // the floor of the mouth under the tongue, and the open airway below it
     this.floor.set([jawed([[7.25, -2.35], [7.3, -3.0], [6.9, -3.75], [6.0, -4.1], [4.8, -4.6], [3.4, -5.2], [3.2, -3.6], [4.6, -3.0], [5.8, -2.75], [6.7, -2.55]])]);
     this.airway.set([[...this.roofLine.slice(0, 14).toReversed(), [-0.55, -7.4], [-1.0, -9.0], [-1.7, -12.0], [0.75, -12.0], ...bed.slice(0, 18), [2.6, -4.0]]]);
