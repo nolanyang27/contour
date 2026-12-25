@@ -1,6 +1,6 @@
 // The words that can be practiced. model/library.py picks them and pairs each with a rival that differs in its vowel.
 export const KEY_WORDS = { iy: "sheep", ih: "ship", eh: "bed", ae: "bad", ah: "hot", uh: "cup", uw: "two", er: "bird", aw: "dog" };
-export const EXAMPLES = ["sheep", "tea", "work", "cheese", "walking", "wish", "fox", "meat"];
+export const EXAMPLES = ["choose", "tea", "wish", "love", "beach", "wall", "simple", "meat"];
 
 export class Library {
   /** One word to a line: word, vowel, where the vowel starts and ends (percent of the voiced part), rival word, rival's vowel, and 1 if there is a recording. */

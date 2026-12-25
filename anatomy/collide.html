@@ -1,6 +1,6 @@
 <canvas id=c style="width:400px;height:300px"></canvas><script type=module>
-import {Head} from '/site/web/js/head.js'; import {surface,wall,swing,jawAngle,gapAt} from '/site/web/js/tract.js'; import {gaps,REST} from '/site/web/js/mouth.js'; import {ROOT} from '/site/web/js/anatomy.js';
-const h=new Head(c,{still:true,base:'/site/web/data/'});await h.ready;const M=h.mouth,v=(await(await fetch('/site/web/data/vowels.json')).json()).aim;
+import {Head} from '../web/js/head.js'; import {surface,wall,swing,jawAngle,gapAt} from '../web/js/tract.js'; import {gaps,REST} from '../web/js/mouth.js'; import {ROOT} from '../web/js/anatomy.js';
+const h=new Head(c,{still:true,base:'../web/data/'});await h.ready;const M=h.mouth,v=(await(await fetch('../web/data/vowels.json')).json()).aim;
 const inside=(p,L)=>{let r=false;for(let i=0,j=L.length-1;i<L.length;j=i++){const a=L[i],b=L[j];if(a[1]>p[1]!==b[1]>p[1]&&p[0]<(b[0]-a[0])*(p[1]-a[1])/(b[1]-a[1])+a[0])r=!r}return r};
 const ring=(s)=>{const n=s.total,o=[];for(let i=0;i<n;i++)o.push([s.pos[i*3],s.pos[i*3+1]]);return o};
 const depth=(A,B)=>{let d=0;for(const p of A)if(inside(p,B)){let m=9;for(let i=0;i<B.length;i++){const a=B[i],b=B[(i+1)%B.length],dx=b[0]-a[0],dy=b[1]-a[1],t=Math.max(0,Math.min(1,((p[0]-a[0])*dx+(p[1]-a[1])*dy)/(dx*dx+dy*dy||1)));m=Math.min(m,Math.hypot(p[0]-a[0]-t*dx,p[1]-a[1]-t*dy))}d=Math.max(d,m)}return d};

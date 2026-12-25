@@ -3,7 +3,7 @@ import pickle,numpy as np,json,sys
 from multiprocessing import Pool
 import bpy
 from mathutils.bvhtree import BVHTree
-P=pickle.load(open('/root/w/data/parts.pkl','rb'))
+P=pickle.load(open('data/parts.pkl','rb'))
 M=np.array([1,1,-1])
 def world(names):
     V=[];F=[];k=0
@@ -37,7 +37,7 @@ if __name__=='__main__':
     for _ in range(5): a=.4*a+.6*(A@a)
     e=np.exp(-((np.abs(v[:,2])-2.97)/1.5)**4-((v[:,1]-4.7)/.6)**4)*(v[:,0]>5.5); a=np.maximum(a,.62*e)   # closed lids meet in a soft line, not a black one
     ao['skin']=a
-    pickle.dump(ao,open('/root/w/data/ao.pkl','wb')); info={};buf=b''
+    pickle.dump(ao,open('data/ao.pkl','wb')); info={};buf=b''
     def put(a):
         global buf; b=a.tobytes(); at=len(buf); buf+=b+b'\0'*(-len(b)%4); return at
     for n in cfg:
@@ -62,5 +62,5 @@ if __name__=='__main__':
         chains.append(c)
     for c in chains: print(len(c),s['v'][0][c[0]].round(2),s['v'][0][c[-1]].round(2))
     chains.sort(key=len,reverse=True); info['chains']=chains[:2]
-    fl=np.load('/root/w/data/field.npy'); info['field']=dict(at=put(np.round((fl+1)/32*65535).astype(np.uint16)),n=len(fl),lo=-1,hi=31,box=[-20,-23,46])
-    out='/root/w/site/web/data/'; open(out+'head.bin','wb').write(buf); json.dump(info,open(out+'head.json','w')); print(len(buf))
+    fl=np.load('data/field.npy'); info['field']=dict(at=put(np.round((fl+1)/32*65535).astype(np.uint16)),n=len(fl),lo=-1,hi=31,box=[-20,-23,46])
+    out='../web/data/'; open(out+'head.bin','wb').write(buf); json.dump(info,open(out+'head.json','w')); print(len(buf))

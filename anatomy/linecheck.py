@@ -1,7 +1,7 @@
 """Lines are level curves of one field, so they can only touch where its slope is zero. Check the slope over a long stretch of the animation."""
 import numpy as np
 from scipy.ndimage import map_coordinates, spline_filter
-f=np.load('/root/w/data/field.npy'); c=f  # the shader reads the picture with the same smoothing curve (B-spline weights)
+f=np.load('data/field.npy'); c=f  # the shader reads the picture with the same smoothing curve (B-spline weights)
 n=700; X,Y=np.meshgrid(np.linspace(-19,25,n),np.linspace(-22,22,n)); st=X[0,1]-X[0,0]; ss=lambda a,b,x:(lambda t:t*t*(3-2*t))(np.clip((x-a)/(b-a),0,1))
 edge=ss(-19,-13,X)*ss(25,18,X)*ss(-22,-15,Y)*ss(22,15,Y); low=9;hi=0;det=9
 for t in np.linspace(0,240,61):

@@ -4,7 +4,7 @@ import { REST, gaps, harmonics, render } from "./mouth.js";
 import { RATE, SIZE, listen } from "./sound.js";
 import { clamp, mix, smooth } from "./tract.js";
 
-const phone = matchMedia("(max-width: 860px)"), calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const phone = matchMedia("(max-width: 860px), (max-width: 1000px) and (max-height: 500px)"), calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const SPEAK = [["iy", "sheep"], ["ae", "bad"], ["uw", "two"], ["aw", "dog"], ["er", "bird"]];
 const INSIDE = { open: 1, focus: 1, flow: 1, warmth: 0.55 };
 /** What each scene looks at (center and height of the view in cm), and the state of the head there. */
@@ -32,6 +32,7 @@ const ease = (t) => t * t * t * (t * (6 * t - 15) + 10);
 const blend = (a, b, t) => Float32Array.from(a, (v, i) => v + (b[i] - v) * t);
 
 export function story({ head, refs, net, onScene }) {
+  document.body.classList.add("live");                        // from here on, only the current scene shows its words
   const scenes = [...document.querySelectorAll(".scene")], page = document.getElementById("page"), now = document.getElementById("now"), mark = document.querySelector("#line i");
   const names = scenes.map((s) => s.dataset.scene), at = { y: scrollY };
   let scene = null, gap = Float32Array.from(refs.aim.iy), guess = null, bands = null, heard = 0, holds = [], bars, cover = [0, 0], long = 1, ending;
@@ -100,7 +101,14 @@ export function story({ head, refs, net, onScene }) {
     }
   };
   const settle = () => { at.y = scrollY; at.speed = {}; look(true); };
-  new ResizeObserver(measure).observe(document.body); addEventListener("resize", measure);
+  new ResizeObserver(measure).observe(document.body);
+  /** Turning a phone changes how long every scene is, so it scrolls back to the scene that was showing. */
+  let size = [innerWidth, innerHeight];
+  addEventListener("resize", () => {
+    const here = head.asleep ? 0 : names.indexOf(scene), turned = innerWidth !== size[0] || Math.abs(innerHeight - size[1]) > 160;
+    size = [innerWidth, innerHeight]; measure();
+    if (turned && here > 0) { scrollTo({ top: (holds[here][0] + holds[here][1]) / 2, behavior: "instant" }); settle(); }
+  });
   measure(); settle();
 
   /** Links inside the page: the story scrolls there slowly, and anything further away is a cut, so the scenes do not rush past. */
@@ -117,7 +125,7 @@ export function story({ head, refs, net, onScene }) {
     if (goal.id === "story" && !calm) return travel(holds[names.indexOf("shape")][0] + 4);
     document.body.classList.add("cut");
     setTimeout(() => {
-      goal.scrollIntoView({ behavior: "instant" }); measure(); settle();
+      goal.id === "top" ? scrollTo({ top: 0, behavior: "instant" }) : goal.scrollIntoView({ behavior: "instant" }); measure(); settle();
       goal.setAttribute("tabindex", "-1"); goal.focus({ preventScroll: true }); document.body.classList.remove("cut");
     }, 240);
   });

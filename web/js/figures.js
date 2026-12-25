@@ -67,12 +67,12 @@ export function figures({ net, results }) {
   document.getElementById("speakers").textContent = count(all.speakers);
   fill("counts", [["589,824", "simulated mouths"], [count(trained.recordings), "real recordings"], [count(trained.speakers), "voices"], [count(trained.words), "different words"]]);
   fill("scores", [
-    [percent(leading.score), `right on the first try, on the ${leading.pairs} pairs of vowels it leads with`],
-    [percent(leading.sure.score), `right on those pairs when it can ask for a repeat, which it does ${Math.round(leading.asks_again * 100)} times in 100`],
+    [percent(leading.score), `right on the first try, on the ${leading.pairs} pairs of vowels it tells apart best`],
+    [percent(leading.sure.score), `right on those pairs when it gives a verdict. ${Math.round(leading.asks_again * 100)} times in 100, it asks to hear the word again`],
     [percent(all.score), `right on the first try, across all ${all.pairs} pairs`],
   ]);
   const fewer = 1 - (1 - all.score) / (1 - first.score);
-  document.getElementById("method-note").append(`That is ${Math.round(fewer * 100)}% fewer mistakes than our first design, which hears a single moment of the vowel. The ${leading.pairs} pairs were picked on other speakers, and the ${all.pairs} leave out those among “hot”, “cup” and “dog”, which many Americans say alike. Contour covers English vowels and estimates the tongue from sound. `,
+  document.getElementById("method-note").append(`That is ${Math.round(fewer * 100)}% fewer mistakes than our first design, which hears a single moment of the vowel. The best ${leading.pairs} pairs were picked on other speakers, and the ${all.pairs} pairs leave out those among “hot”, “cup” and “dog”, which many Americans say alike. Contour covers English vowels and estimates the tongue from sound. `,
     el("a", { href: "https://github.com/nolanyang27/contour#results", textContent: "Every result" }), ".");
   document.getElementById("simerr").textContent = `${results.sim_mm.toFixed(1)} mm`;
   document.getElementById("simbase").textContent = `${results.sim_guess_mm.toFixed(1)} mm`;

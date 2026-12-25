@@ -8,7 +8,7 @@ import { scan } from "./scan.js";
 import { Glow } from "./sheet.js";
 import { mix, smooth, surface, undrawn, wall } from "./tract.js";
 
-const BLUE = "#5b9dff", PHONE = matchMedia("(max-width: 860px)").matches;
+const BLUE = "#5b9dff", PHONE = matchMedia("(max-width: 860px), (max-width: 1000px) and (max-height: 500px)").matches;
 /** Where the cut stands, in cm, from closed (0) to open (1). It passes the ear quickly, so that nobody sees half an ear. */
 const sweep = (t) => 14 - 10 * smooth(0, 0.6, t) - 12 * smooth(0.34, 0.86, t) - 8 * smooth(0.6, 1, t);
 
@@ -23,7 +23,7 @@ export class Head {
     this.canvas = canvas; this.still = still; this.sharpness = 1;
     this.gl = new T.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: still });
     this.gl.toneMapping = T.ACESFilmicToneMapping; this.gl.toneMappingExposure = 0.86;
-    this.scene = new T.Scene(); this.camera = new T.PerspectiveCamera(20, 1, 1, 300);
+    this.scene = new T.Scene(); this.camera = new T.PerspectiveCamera(20, 1, 1, 1200);
     const room = new T.PMREMGenerator(this.gl); this.scene.environment = room.fromScene(new T.RoomEnvironment(), 0.04).texture;
     const lamp = (color, power, x, y, z) => { const l = new T.DirectionalLight(color, power); l.position.set(x, y, z); l.target.position.set(4, -1.5, 0); this.scene.add(l, l.target); return l; };
     const key = this.key = lamp("#fff0e2", 2.0, 9, 13, 15); this.cold = lamp("#a9c4ff", 1.6, 24, 4, -8); lamp("#ff9a6a", 0.7, -12, -6, 9);

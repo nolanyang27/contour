@@ -35,7 +35,7 @@ class Layers {
 export class TongueNet extends Layers {
   run(bands) {
     const x = this.forward(bands), half = x.length / 2;
-    return { gap: x.slice(0, TUBES), spread: x.slice(half, half + TUBES).map((v) => Math.exp(Math.min(3, Math.max(-7, v)) / 2)) };
+    return { gap: x.slice(0, TUBES) };
   }
 }
 
@@ -61,6 +61,7 @@ export class VowelNet {
   }
 }
 
+const ALIKE = ["ah", "uh", "aw"], STRAY = 2;
 /** Compares a tongue shape with the reference shapes for each vowel. */
 export class Vowels {
   constructor(refs) { Object.assign(this, refs); }
@@ -73,6 +74,12 @@ export class Vowels {
   }
   /** The verdict on a whole vowel. 0 means clearly `left`, 1 means clearly `right`. */
   verdict(says, left, right) { return 1 / (1 + Math.exp(says[this.vowels.indexOf(left)] - says[this.vowels.indexOf(right)])); }
+  /** Another vowel that fits much better than either word, if there is one. Vowels that many Americans say alike don't count against each other. */
+  stray(says, left, right) {
+    const [of, at] = [(v) => says[this.vowels.indexOf(v)], ALIKE], top = this.vowels.reduce((a, b) => (of(b) > of(a) ? b : a));
+    const same = [left, right].some((v) => v === top || (at.includes(v) && at.includes(top)));
+    return !same && of(top) > Math.max(of(left), of(right)) + STRAY ? top : null;
+  }
   /** The same question for a tongue shape. */
   between(gap, left, right) { return 1 / (1 + Math.exp(this.fit(gap, left) - this.fit(gap, right))); }
   /** How likely each vowel is, adding up to 1. */

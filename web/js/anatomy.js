@@ -60,7 +60,7 @@ export class Mouth {
   constructor() {
     this.group = new T.Group(); this.lipJaw = this.jaw = this.part = this.round = 0; this.near = []; this.slabs = [];
     const piece = (name, material, options, order = 0) => { const s = this[name] = new Slab(material, options); this.slabs.push(s.mesh); s.mesh.renderOrder = order; this.group.add(s.mesh); return s; };
-    // everything that only holds the mouth together is smoked glass; colour is kept for what shapes the sound
+    // everything that only holds the mouth together is smoked glass; color is kept for what shapes the sound
     const smoke = glass([0.030, 0.017, 0.026], [1.0, 0.56, 0.38], 1, 0.55, true);
     for (const name of ["head", "chin"]) piece(name, smoke, { z: 0.03, round: 0.17, deep: 0.48, tuck: 0.03 }, 1).mesh.castShadow = false;
     piece("floor", glass([0.085, 0.018, 0.026], [1.0, 0.5, 0.46], 0.96, 0.12), { z: -0.02, round: 0.1, deep: 0.2 }, 1); piece("airway", glass([0.050, 0.010, 0.016], [1.0, 0.5, 0.46], 0.9, 0.0), { z: -1.5, round: 0.05, deep: 0.1 }, 0);
@@ -94,7 +94,7 @@ export class Mouth {
     // the outline of the cut: keep every point near the lips, fewer elsewhere
     const thin = (line) => line.filter(([p], i) => (p[0] > 7 && Math.abs(p[1] + 1.2) < 2.2) || i % 3 === 0 || i === line.length - 1);
     [this.low, this.high] = lines[0][0][0][1] < -2 && lines[0][0][0][0] > 5 ? lines.map(thin) : [lines[1], lines[0]].map(thin);
-    // how much room there is for the tongue between the lower teeth, every half centimetre from x = 2
+    // how much room there is for the tongue between the lower teeth, every half centimeter from x = 2
     this.room = Array.from({ length: 13 }, (_, k) => {
       let w = 2.15; for (const name of ["lower", "lgum"]) { const p = parts[name].attributes.position; for (let i = 0; i < p.count; i++) if (Math.abs(p.getX(i) - 2 - k / 2) < 0.4 && p.getY(i) > -2.6 && p.getZ(i) < -0.3) w = Math.min(w, -p.getZ(i)); } return w - 0.1;
     });

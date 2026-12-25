@@ -49,7 +49,7 @@ const near = "uniform float wipe; varying vec3 at; ";
 /** Writes only depth, so that the polished face shows one surface and not everything behind it. */
 export const mask = () => skin(`${near} void main() { if (at.z > 0.0 && at.x > wipe - 2.6) discard; gl_FragColor = vec4(0.0); }`, { colorWrite: false, side: T.DoubleSide, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 2 });
 
-/** The face: polished chrome with a thin film of colour. The skull above the brow is clear, and lit from within. */
+/** The face: polished chrome with a thin film of color. The skull above the brow is clear, and lit from within. */
 export const polished = () => skin(`${near} ${FLOW}
   uniform float voice, form, warmth, focus, time, fine; varying vec3 n, broad, eye; varying float shade, vLip;
   // thin lines, evenly spaced

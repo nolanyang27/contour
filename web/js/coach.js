@@ -17,12 +17,12 @@ export function correction(gap, target, other, usual) {
   return ranked.off > 0 ? ranked.r.wide : ranked.r.narrow;
 }
 
-/** From this score on, a vowel counts as one word and not the other. The reference vowels themselves score 0.75 or more. */
+/** From this score on, a vowel counts as one word and not the other. In between, the coach asks to hear it again. */
 export const CLEAR = 0.7;
 
 /** `score` runs from 0 (the other word) to 1 (the word being practiced). */
 export function advise({ gap, target, other, usual, score, goal, rival }) {
   if (score > CLEAR) return `That reads as “${goal}”. Say it once more to confirm.`;
-  const start = score < 1 - CLEAR ? `That reads as “${rival}”.` : `That falls between “${goal}” and “${rival}”.`;
-  return `${start} ${correction(gap, target, other, usual)}`;
+  const change = correction(gap, target, other, usual);
+  return score < 1 - CLEAR ? `That reads as “${rival}”. ${change}` : `That falls between “${goal}” and “${rival}”. ${change} Then say it again.`;
 }

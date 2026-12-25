@@ -1,10 +1,10 @@
 """GNM head -> half head in the site's coordinates (cm, x to the lips, y up, z sideways), with jaw / part / round morphs."""
 import numpy as np, trimesh, sys, pickle
 from gnm.shape import gnm_numpy as g
-D=np.load('/root/w/data/gnm_head.npz'); m=g.GNM.from_custom_file('/root/w/data/gnm_head.npz'); ex=np.load('/root/w/data/expr.npz')
+D=np.load('data/gnm_head.npz'); m=g.GNM.from_custom_file('data/gnm_head.npz'); ex=np.load('data/expr.npz')
 names=[str(n) for n in D['expression_names']]; Gn=[str(x) for x in D['vertex_group_names']]; G=dict(zip(Gn,D['vertex_groups']>.5)); mi=D['mirror_indices']
 P=lambda s:np.array([n.startswith(s) for n in names])
-idn=np.load('/root/w/data/ids.npy'); pick=[int(a) for a in (sys.argv[1] if len(sys.argv)>1 else '3').split(',')]
+idn=np.load('data/ids.npy'); pick=[int(a) for a in (sys.argv[1] if len(sys.argv)>1 else '3').split(',')]
 idn=idn[pick].mean(0)*float(sys.argv[2] if len(sys.argv)>2 else .9)
 f32=lambda a:np.asarray(a,np.float32)
 sym=lambda v:(v+v[mi]*[-1,1,1])/2
@@ -97,7 +97,7 @@ cr=(UL|LL)&(base[:,0]>.0185); cl=(UL|LL)&(base[:,0]<-.0185)
 Rd=solve([(lt,off(lt,[0,0,0]),1.5),(ulm,off(ulm,[0,.0004,.0042]),1.),(llm,off(llm,[0,-.0004,.0046]),1.),(cr,off(cr,[-.0075,0,.002]),.8),(cl,off(cl,[.0075,0,.002]),.8)],lam=.0008,prior=pk*1.3)
 J,Pt,Rd=[(a+a[mi]*[-1,1,1])/2 for a in (J,Pt,Rd)]
 for n,a in (('jaw',J),('part',Pt),('round',Rd)): print(n,'upper lip mm',(a[ulm].mean(0)*1e3).round(2),'lower lip',(a[llm].mean(0)*1e3).round(2),'max',np.linalg.norm(a,axis=1).max()*1e3, 'corner', (a[G['upper_lip']&(np.abs(base[:,0])>.0185)].mean(0)*1e3).round(2))
-pickle.dump(dict(base=base,J=J,Pt=Pt,Rd=Rd,OFF=OFF,ANG=ANG),open('/root/w/data/b1.pkl','wb'))
+pickle.dump(dict(base=base,J=J,Pt=Pt,Rd=Rd,OFF=OFF,ANG=ANG),open('data/b1.pkl','wb'))
 
 # half meshes
 S=np.array([-1,1,1])
@@ -160,4 +160,4 @@ for name,mask,it,keep in (('skin',G['skin'],1,lipin),('sock',G['mouth_sock'],1,N
         for _ in range(26):
             soft=.4*soft+.6*(A@soft); soft[mv,2]=0; soft/=np.linalg.norm(soft,axis=1,keepdims=True)
     parts[name]=dict(lip=np.clip(half.mask,0,1) if name=='skin' else None,soft=soft,v=vs,n=ns,f=F,mid=mv); print(name,len(vs[0]),len(F),mv.sum(),vs[0].min(0).round(2),vs[0].max(0).round(2))
-pickle.dump(parts,open('/root/w/data/parts.pkl','wb'))
+pickle.dump(parts,open('data/parts.pkl','wb'))

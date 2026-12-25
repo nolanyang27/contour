@@ -18,8 +18,8 @@ const [refs, tongueWeights, results, list] = await Promise.all([
   fetch("data/words.txt").then((r) => r.text()),
 ]);
 const net = new TongueNet(tongueWeights, refs.tongue), vowels = new Vowels(refs), head = Head.open($("head"));
-// the larger network gives the verdicts, so the page does not wait for it
-const hearer = fetch("data/vowel-net.bin").then((r) => r.arrayBuffer()).then((weights) => new VowelNet(weights, refs.vowel));
+// the larger network gives the verdicts, so it loads after the head
+const hearer = head.ready.catch(() => {}).then(() => fetch("data/vowel-net.bin")).then((r) => r.arrayBuffer()).then((weights) => new VowelNet(weights, refs.vowel));
 const rest = gaps(REST), library = new Library(list);
 let audio, pair = library.pair(EXAMPLES[0]), side = "left", dots = [], last = null, playing = null, mode = "say";
 
@@ -109,10 +109,20 @@ function analyze(samples) {
 }
 async function judge(samples, clip) {
   const asked = goal(), frames = analyze(samples), span = asked.span, best = vowelMoments(frames, span);
-  if (!best) { $("advice").textContent = `That was too short to read. Say “${goal().word}” again and stretch the vowel.`; return; }
+  if (!best) {
+    $("advice").textContent = clip ? `This speaker says “${clip}” too quickly to read the vowel, but you can still hear it.` : `That was too short to read. Say “${goal().word}” again and stretch the vowel.`;
+    if (clip) last = { samples, frames, gap: rest, path: frames.map(() => ({ gap: rest, loud: 0 })) };
+    return;
+  }
   const { gap, says } = (await hearer).hear(best);
   if (goal() !== asked) return;                             // they picked another word in the meantime
-  const score = vowels.verdict(says, other().vowel, goal().vowel);
+  const score = vowels.verdict(says, other().vowel, goal().vowel), stray = !clip && vowels.stray(says, other().vowel, goal().vowel);
+  if (stray) {
+    last = { samples, frames, gap, path: movement(frames, rest, gap, span) };
+    drawDots(); show(gap); $("again").hidden = false;
+    $("advice").textContent = `That sounded closer to the vowel in “${KEY_WORDS[stray]}”. Say “${goal().word}” again and match the blue line.`;
+    return;
+  }
   dots = [...dots, score].slice(-8);
   const say = clip
     ? `This speaker’s “${clip}” lands ${score > CLEAR ? `on the “${goal().word}” side` : score < 1 - CLEAR ? `on the “${other().word}” side` : "between the two words"}.`
@@ -147,23 +157,35 @@ async function speaker(word) {
   await judge(resample(sound.getChannelData(0), sound.sampleRate), word); replay(1);
 }
 
+/** Ignores a second click while the first is still starting something. */
+const once = (start) => { let busy = false; return async () => { if (busy) return; busy = true; try { await start(); } finally { busy = false; } }; };
+const say = (text) => { $(mode === "free" ? "heard" : "advice").textContent = text; };
+
 /* Microphone */
-let mic = null;
-async function toggleMic() {
-  if (mic) { mic.stream.getTracks().forEach((t) => t.stop()); mic.node.disconnect(); mic = null; $("mic").textContent = "Start speaking"; $("mic").classList.remove("on"); hearing(); if (mode === "free") quiet(); else show(last?.gap ?? rest); return; }
+let mic = null, away = false;
+const listenTo = once(async () => {
   let stream;
   try {
     stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
-  } catch { $("advice").textContent = "The browser didn't allow the microphone. Allow it in the address bar, or press “Hear a speaker”."; return; }
+  } catch (error) {
+    say(`${error.name === "NotAllowedError" ? "The browser didn't allow the microphone. Allow it in the address bar and try again." : "No microphone was found. Connect one and try again."}${mode === "say" && goal().recorded ? " You can still press “Hear a speaker”." : ""}`);
+    return;
+  }
   const ctx = context();
   await ctx.audioWorklet.addModule("js/tap.js");
+  if (away || mode === "move") { stream.getTracks().forEach((t) => t.stop()); return; }     // they moved on while the browser was asking
   const src = ctx.createMediaStreamSource(stream), node = new AudioWorkletNode(ctx, "tap");
   src.connect(node);
-  mic = { stream, node, from: ctx.sampleRate, ring: new Float32Array(Math.ceil(ctx.sampleRate * 4)), total: 0, gap: rest, start: null, heard: 0, quiet: 0, floor: 0.003 };
+  mic = { stream, node, from: ctx.sampleRate, ring: new Float32Array(Math.ceil(ctx.sampleRate * 4)), total: 0, gap: rest, start: null, heard: 0, quiet: 0, floor: 0.003, waited: 0 };
   node.port.onmessage = ({ data }) => hear(data);
   $("mic").textContent = "Stop listening"; $("mic").classList.add("on");
-  if (mode === "say") $("advice").textContent = `Say “${goal().word}” and stretch the vowel.`; else $("heard").textContent = "Listening.";
+  say(mode === "say" ? `Say “${goal().word}” and stretch the vowel.` : "Listening.");
+});
+function toggleMic() {
+  if (!mic) return listenTo();
+  mic.stream.getTracks().forEach((t) => t.stop()); mic.node.port.close(); mic.node.disconnect(); mic = null; $("mic").textContent = "Start speaking"; $("mic").classList.remove("on"); hearing(); if (mode === "free") quiet(); else show(last?.gap ?? rest);
 }
+const WAIT = 7;                                             // seconds of silence before it says something
 function tail(seconds) {
   const n = Math.min(Math.floor(seconds * mic.from), mic.ring.length, mic.total), out = new Float32Array(n);
   for (let i = 0; i < n; i++) out[i] = mic.ring[(mic.total - n + i) % mic.ring.length];
@@ -178,6 +200,7 @@ function hear(block) {
   const f = listen(x), now = mic.total / mic.from, step = block.length / mic.from;
   const loud = f.loudness > Math.max(0.004, mic.floor * 3) && f.voicing > 0.6;
   if (!loud) mic.floor += (Math.min(f.loudness, 0.05) - mic.floor) * 0.03;
+  if (mic.waited < WAIT && (mic.waited = loud ? WAIT : mic.waited + step) >= WAIT && !loud) say("Contour can't hear you yet. Move closer to the microphone and speak up.");
   if (loud) {
     const { gap } = net.run(f.bands);
     mic.start ??= now; mic.heard += step; mic.quiet = 0;
@@ -236,13 +259,17 @@ function drawMouth() {
   $("lips").value = mouth.lips; $("tip").value = mouth.tipUp; $("size").value = mouth.length;
 }
 const later = () => { waiting ||= requestAnimationFrame(drawMouth); };
-async function toggleSound() {
-  if (voice) { voice.disconnect(); voice = null; $("sound").textContent = "Play the sound"; $("sound").classList.remove("on"); return; }
+const sing = once(async () => {
   const ctx = context();
   await ctx.audioWorklet.addModule("js/voice.js");
+  if (away || mode !== "move") return;
   voice = new AudioWorkletNode(ctx, "voice", { numberOfInputs: 0, outputChannelCount: [1] });
   voice.connect(ctx.destination);
   $("sound").textContent = "Stop the sound"; $("sound").classList.add("on"); drawMouth();
+});
+function toggleSound() {
+  if (!voice) return sing();
+  voice.disconnect(); voice = null; $("sound").textContent = "Play the sound"; $("sound").classList.remove("on");
 }
 function drag(e) {
   if (mode !== "move" || !e.buttons) return;
@@ -283,7 +310,7 @@ $("presets").append(...Object.entries(presets).map(([w, m]) => button(w, () => {
 figures({ net, results }); animate();
 open("say");
 story({ head, refs, net, onScene(name) {
-  const here = name === "practice";
+  const here = name === "practice"; away = !here;
   if (!here) { if (mic) toggleMic(); if (voice) toggleSound(); stop(); }
   head.locked = here && mode === "move";
   if (here) mode === "move" ? drawMouth() : mode === "say" ? show(last?.gap ?? rest) : head.draw({ gap: rest });
