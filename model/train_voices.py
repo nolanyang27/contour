@@ -20,7 +20,7 @@ from frontend import BANDS, level, random_pitch, simulated_bands
 from hillenbrand import USED, VOWELS, reference_shapes, vowel_scores
 from mouth import SECTIONS
 from network import gaussian_loss, load_network, targets
-from recordings import FRAMES_PER_CLIP, HELD_OUT_FOLD, WORD_VOWELS, load_clips
+from recordings import FRAMES_PER_CLIP, TEST_FOLD, TUNING_FOLD, WORD_VOWELS, load_clips
 from simulate import load_simulated
 from train_physics import HELD_BACK
 
@@ -122,6 +122,8 @@ def main():
     parser.add_argument("--steps", type=int, default=7000)
     parser.add_argument("--hold-out", nargs="*", default=[], metavar="WORD",
                         help="words to leave out of training")
+    parser.add_argument("--hold-out-test", action="store_true",
+                        help="leave out the test speakers too, to compare with the vowel networks")
     parser.add_argument("--out", type=Path, default=DATA / "final.pt",
                         help="the references are saved beside it as refs.pt")
     args = parser.parse_args()
@@ -136,9 +138,10 @@ def main():
     references = reference_shapes(net)
     torch.save(tuple(references), args.out.parent / "refs.pt")
 
+    folds = {TUNING_FOLD, TEST_FOLD} if args.hold_out_test else {TUNING_FOLD}
     clips = [
         clip for clip in load_clips()
-        if clip.fold != HELD_OUT_FOLD and clip.word not in args.hold_out
+        if clip.fold not in folds and clip.word not in args.hold_out
     ]
     print(f"{len(clips)} recordings, left out: {', '.join(args.hold_out) or 'no words'}")
     train(net, mouths, responses, VoiceBatches(clips), references, args.steps)

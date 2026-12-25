@@ -37,6 +37,10 @@ def load_cmudict(path=CMUDICT):
     return words
 
 
+def syllables(phones):
+    return sum(phone[-1].isdigit() for phone in phones)
+
+
 def stressed_index(phones):
     """Position of the only phone with primary stress, or None."""
     stressed = [i for i, phone in enumerate(phones) if phone.endswith("1")]
