@@ -30,10 +30,12 @@ main, #page, .close, footer { transition: opacity .5s; }
 main, .close { position: relative; pointer-events: none; }
 main { z-index: 3; }
 main :is(a, button, input, label), .close a { pointer-events: auto; }
+/* The pace of the opening: how far one scrolls while a scene rests, and between two rests. */
+:root { --rest: 207svh; --move: 378svh; }
+.hero, .scene[data-scene=sound] { margin-bottom: 33svh; }   /* the moves next to a short section, which would be quicker */
 .scene { min-height: 100svh; padding: 6rem var(--pad) 4rem; display: grid; align-items: center; }
 .scene > div { width: min(36rem, 42vw); }
-.scene:not(.hero, .practice, .close) { min-height: 505svh; }
-.scene[data-scene=sound]:not(.hero, .practice, .close) { min-height: 532svh; }
+.scene:not(.hero, .practice, .close) { min-height: calc(var(--rest) + var(--move)); }
 .scene:not(.hero, .practice, .close) > div { position: sticky; top: 28svh; align-self: start; margin-top: 60svh; margin-bottom: 60svh; }
 .scene > * { transition: opacity .5s; }
 .scene:not(.on) > * { opacity: 0; }
@@ -83,7 +85,7 @@ h3 { font-size: 1.5rem; line-height: 1.2; font-weight: 600; letter-spacing: -.03
 
 /* practice */
 /* the page rests here for a while before it moves on */
-.scene.practice { min-height: 281svh; padding: 0; display: block; }
+.scene.practice { min-height: calc(100svh + var(--rest)); padding: 0; display: block; }
 .scene.practice > .stage { position: sticky; top: 0; width: auto; height: 100svh; min-height: 34rem; padding: 5.5rem var(--pad) 3rem; display: grid; align-items: center; }
 #panel { width: min(36rem, 42vw); }
 #panel { display: grid; gap: 1.6rem; justify-items: start; }
@@ -156,13 +158,12 @@ footer summary { cursor: pointer; } footer summary:hover { color: #fff; }
 footer ul { list-style: none; columns: 3 17rem; column-gap: 2.5rem; padding: .6rem 0 .8rem; } footer li { break-inside: avoid; padding-bottom: .35rem; }
 
 @media (max-width: 860px) {
+  :root { --rest: 162svh; --move: 332svh; }
   nav { display: none; }
   .pill { margin-left: auto; }
   #line { display: none; }
   .scene:not(.close), .hero { grid-template-columns: 1fr; align-items: end; padding-bottom: 2.5rem; }
   .hero { align-content: end; gap: 0; } .hero > div { width: auto; }
-  .scene:not(.hero, .practice, .close) { min-height: 427svh; }
-  .scene[data-scene=sound]:not(.hero, .practice, .close) { min-height: 448svh; }
   .scene:not(.hero, .practice, .close) > div { top: auto; bottom: 0; align-self: end; margin-top: 100svh; margin-bottom: 0; }
   .scene.right:not(.hero) > div { justify-self: auto; top: auto; }
   .main, .quiet { padding: .75rem 1.3rem; }
@@ -177,7 +178,6 @@ footer ul { list-style: none; columns: 3 17rem; column-gap: 2.5rem; padding: .6r
   #words button { font-size: clamp(2.75rem, 15vw, 4.5rem); }
   #advice, #reading { font-size: 1.0625rem; line-height: 1.3; min-height: 2.6em; }
   #ear { display: none; }
-  .scene.practice { min-height: 242svh; }
   .scene.practice > .stage { min-height: 0; padding: 0; margin: 0; background: none; align-items: end; }
   #panel { width: auto; padding: 2.2rem var(--pad) 1rem; background: linear-gradient(transparent, rgb(0 0 0 / .86) 2.2rem); }
   #key { position: static; font-size: .875rem; }

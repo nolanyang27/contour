@@ -24,8 +24,6 @@ const SEEN = {
 const REST_VIEW = { right: 0, down: 0, open: 0, focus: 0, flow: 0, bars: 0, burst: 0, lines: 1 };
 /** How far the particles leave the head on the way into a scene. */
 const BURST = { shape: 0.9 };
-/** Share of a tall section in which its scene holds still. The rest of the scroll belongs to the move between scenes. */
-const HOLD = { shape: 0.445, pair: 0.445, sound: 0.48 };
 
 const stateOf = (name) => ({ ...REST_VIEW, ...SCENES[name], ...(phone.matches ? framed[name] : {}) });
 const framed = {};
@@ -64,7 +62,9 @@ export function story({ head, refs, net, onScene }) {
     if (phone.matches && head.view) fit();
     bars = stand();
     long = Math.max(1, document.documentElement.scrollHeight - innerHeight);
-    holds = scenes.map((s) => { const r = s.getBoundingClientRect(), slack = (Math.max(0, r.height - innerHeight) / 2) * (r.height > innerHeight * 1.5 ? HOLD[s.dataset.scene] ?? 1 : 1), mid = scrollY + r.top + r.height / 2 - innerHeight / 2; return [mid - slack, mid + slack]; });
+    // every scene rests as long as the practice section stays pinned, which style.css sets
+    const pinned = document.getElementById("practice"), rest = pinned.offsetHeight - pinned.firstElementChild.offsetHeight;
+    holds = scenes.map((s) => { const r = s.getBoundingClientRect(), slack = Math.min(rest, Math.max(0, r.height - innerHeight)) / 2, mid = scrollY + r.top + r.height / 2 - innerHeight / 2; return [mid - slack, mid + slack]; });
     const r = page.getBoundingClientRect(); cover = [scrollY + r.top, scrollY + r.bottom - innerHeight];
   };
   /** Moves the camera to where the (smoothed) scroll position is. */
