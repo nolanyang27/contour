@@ -22,7 +22,7 @@ export const CLEAR = 0.7;
 
 /** `score` runs from 0 (the other word) to 1 (the word being practiced). */
 export function advise({ gap, target, other, usual, score, goal, rival }) {
-  if (score > CLEAR) return `That reads as “${goal}”. Say it once more to confirm.`;
+  if (score > CLEAR) return `That reads as “${goal}”. That's the vowel you were aiming for.`;
   const change = correction(gap, target, other, usual);
   return score < 1 - CLEAR ? `That reads as “${rival}”. ${change}` : `That falls between “${goal}” and “${rival}”. ${change} Then say it again.`;
 }
