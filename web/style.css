@@ -32,7 +32,7 @@ main { z-index: 3; }
 main :is(a, button, input, label), .close a { pointer-events: auto; }
 .scene { min-height: 100svh; padding: 6rem var(--pad) 4rem; display: grid; align-items: center; }
 .scene > div { width: min(36rem, 42vw); }
-.scene:not(.hero, .practice, .close) { min-height: 330svh; }
+.scene:not(.hero, .practice, .close) { min-height: 427svh; }
 .scene:not(.hero, .practice, .close) > div { position: sticky; top: 28svh; align-self: start; margin-top: 60svh; margin-bottom: 60svh; }
 .scene > * { transition: opacity .5s; }
 .scene:not(.on) > * { opacity: 0; }
@@ -160,7 +160,7 @@ footer ul { list-style: none; columns: 3 17rem; column-gap: 2.5rem; padding: .6r
   #line { display: none; }
   .scene:not(.close), .hero { grid-template-columns: 1fr; align-items: end; padding-bottom: 2.5rem; }
   .hero { align-content: end; gap: 0; } .hero > div { width: auto; }
-  .scene:not(.hero, .practice, .close) { min-height: 280svh; }
+  .scene:not(.hero, .practice, .close) { min-height: 360svh; }
   .scene:not(.hero, .practice, .close) > div { top: auto; bottom: 0; align-self: end; margin-top: 100svh; margin-bottom: 0; }
   .scene.right:not(.hero) > div { justify-self: auto; top: auto; }
   .main, .quiet { padding: .75rem 1.3rem; }

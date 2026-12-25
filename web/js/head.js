@@ -89,7 +89,7 @@ export class Head {
   resize() {
     const { width, height } = this.canvas.getBoundingClientRect(); this.stale = false;
     if (!width) return;
-    this.gl.setPixelRatio(Math.min(PHONE ? 2 : 1.75, globalThis.devicePixelRatio || 1) * this.sharpness);
+    this.gl.setPixelRatio(Math.min(2, globalThis.devicePixelRatio || 1) * this.sharpness);
     this.gl.setSize(width, height, false);
     uniforms.fine.value = Math.min(1, 0.25 + (0.75 * this.canvas.width) / width);
     uniforms.screen.value.set(this.canvas.width, this.canvas.height);
@@ -108,7 +108,7 @@ export class Head {
     const { width: w, height: h } = this.canvas; this.camera.setViewOffset(w, h, -v.right * w, -v.down * h, w, h);
     this.camera.lookAt(v.x, v.y, 0); this.camera.updateMatrixWorld();
     uniforms.unproject.value.copy(this.camera.matrixWorld).multiply(this.camera.projectionMatrixInverse);
-    this.air.uniforms.tall.value = h / 2;
+    this.air.uniforms.tall.value = h / 2; this.air.uniforms.wide.value = w / 2;
     const glow = new T.Vector3(3.6, 0.6, 0).project(this.camera); uniforms.glowAt.value.set(glow.x / 2 + 0.5, glow.y / 2 + 0.5);
   }
   /** Moves the camera: center (x, y) and height of the view in cm, and where on the canvas that center sits. */
@@ -118,7 +118,7 @@ export class Head {
   place({ words, bars, quiet = 1 }) {
     const { text, box, hush } = this.air.uniforms, w = this.canvas.clientWidth, h = this.canvas.clientHeight;
     text.value.set((words.left / w) * 2 - 1, 1 - (words.bottom / h) * 2, (words.right / w) * 2 - 1, 1 - (words.top / h) * 2);
-    box.value.set(...bars); hush.value = quiet;
+    box.value.set((bars.left / w) * 2 - 1, 1 - (bars.bottom / h) * 2, (bars.width / w) * 2, (bars.height / h) * 2); hush.value = quiet;
   }
 
   /** Which part of the tongue a pointer is over, and how far below the roof it is. */

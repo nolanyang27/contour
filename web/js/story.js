@@ -22,12 +22,10 @@ const SEEN = {
   sound: [-4, 14, -15, 3.6], practice: [-1.8, 10.8, -6.2, 4.2], close: [-9.5, 9.5, -10.5, 12],
 };
 const REST_VIEW = { right: 0, down: 0, open: 0, focus: 0, flow: 0, bars: 0, burst: 0, lines: 1 };
-/** Where the bars of sound stand: left, bottom, width and height in cm. */
-const BARS = { wide: [11.6, -9.4, 14.6, 7], tall: [-3.9, -14.6, 17.8, 6.8] };
 /** How far the particles leave the head on the way into a scene. */
 const BURST = { shape: 0.9 };
 /** Share of a tall section in which its scene holds still. The rest of the scroll belongs to the move between scenes. */
-const HOLD = 0.45;
+const HOLD = 0.47;
 
 const stateOf = (name) => ({ ...REST_VIEW, ...SCENES[name], ...(phone.matches ? framed[name] : {}) });
 const framed = {};
@@ -38,7 +36,7 @@ const blend = (a, b, t) => Float32Array.from(a, (v, i) => v + (b[i] - v) * t);
 export function story({ head, refs, net, onScene }) {
   const scenes = [...document.querySelectorAll(".scene")], page = document.getElementById("page"), now = document.getElementById("now"), mark = document.querySelector("#line i");
   const names = scenes.map((s) => s.dataset.scene), at = { y: scrollY };
-  let scene = null, gap = Float32Array.from(refs.aim.iy), guess = null, bands = null, heard = 0, holds = [], cover = [0, 0], long = 1;
+  let scene = null, gap = Float32Array.from(refs.aim.iy), guess = null, bands = null, heard = 0, holds = [], bars, cover = [0, 0], long = 1, ending;
 
   /** Fits the picture between the top bar and the words, whatever the height of the phone. */
   const fit = () => {
@@ -51,9 +49,20 @@ export function story({ head, refs, net, onScene }) {
       framed[names[i]] = { x: (left + right) / 2, y: (low + high) / 2, size: size / Math.max(1, (0.62 * h) / w), right: 0, down: (top + bottom) / 2 / h - 0.5 };
     });
   };
+  /** Where the bars of sound stand, in pixels: level with the bottom of the screen, below the words or, on a phone, below the mouth. */
+  const stand = () => {
+    const w = head.canvas.clientWidth, h = head.canvas.clientHeight, pad = parseFloat(getComputedStyle(scenes[0]).paddingLeft), words = scenes[names.indexOf("sound")].firstElementChild;
+    if (phone.matches) {
+      const { y, size, down } = framed.sound ?? SCENES.sound, on = (cm) => h * (0.5 + (down ?? 0)) - ((cm - y) / size) * h;
+      return { left: pad, width: w - 2 * pad, bottom: on(-14.4), height: on(-14.4) - on(-7.8) };
+    }
+    const left = words.getBoundingClientRect().left, bottom = innerHeight * 0.92, top = Math.max(innerHeight * 0.56, parseFloat(getComputedStyle(words).top) + words.offsetHeight + 28);
+    return { left, width: w - pad - left, bottom, height: Math.max(innerHeight * 0.2, bottom - top) };
+  };
   /** Scroll positions between which each scene holds still. */
   const measure = () => {
     if (phone.matches && head.view) fit();
+    bars = stand();
     long = Math.max(1, document.documentElement.scrollHeight - innerHeight);
     holds = scenes.map((s) => { const r = s.getBoundingClientRect(), slack = (Math.max(0, r.height - innerHeight) / 2) * (r.height > innerHeight * 1.5 && s.dataset.scene !== "practice" ? HOLD : 1), mid = scrollY + r.top + r.height / 2 - innerHeight / 2; return [mid - slack, mid + slack]; });
     const r = page.getBoundingClientRect(); cover = [scrollY + r.top, scrollY + r.bottom - innerHeight];
@@ -78,9 +87,13 @@ export function story({ head, refs, net, onScene }) {
       view.burst = (BURST[next] ?? 0) * Math.sin(Math.PI * smooth(0, 1, t)) ** 2;
     }
     if (calm) Object.assign(view, stateOf(name));
+    // the last scene starts behind the page. A fast scroll gets there early, so the head fades in whole instead of closing up in view
+    const last = from === "close" || (next === "close" && t >= 0.5);
+    if (last !== (ending ?? last)) { jump = true; if (!covered) head.canvas.animate?.([{ opacity: 0 }, { opacity: 1 }], { duration: 700, easing: "ease-out" }); }
+    ending = last;
     head.wantYaw = view.yaw; head.frame(view, jump);
     const words = scenes[names.indexOf(name)].querySelector(".lead, #say").parentElement, quiet = name === from ? 1 - smooth(0.2, 0.5, t) : smooth(0.6, 0.9, t);
-    head.place({ words: words.getBoundingClientRect(), bars: phone.matches ? BARS.tall : BARS.wide, quiet });
+    head.place({ words: words.getBoundingClientRect(), bars, quiet });
     if (name !== scene) {
       scene = name; guess = null; head.owner = name === "practice" ? "app" : "story";
       scenes.forEach((s) => s.classList.toggle("on", s.dataset.scene === name)); onScene(name);

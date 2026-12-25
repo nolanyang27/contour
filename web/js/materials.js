@@ -94,7 +94,7 @@ export const polished = () => skin(`${near} ${FLOW}
     c += vec3(1.0, 0.86, 0.80) * line * 0.12;
     // inside the far shell: dark glass with fine lines of equal depth
     if (inner > 0.5) {
-      c = c * 0.045 + vec3(0.70, 0.76, 0.95) * 0.08 * edge; a = 0.9; }
+      c = c * 0.045 + vec3(0.70, 0.76, 0.95) * 0.08 * edge; a = 0.9 * (1.0 - smoothstep(13.0, 14.0, wipe) * smoothstep(1.0, 0.9, form)); }   // while a closed head fades in, its far side must not show through
     // the inside of the lips and cheeks is flesh, not metal
     float mouthy = smoothstep(9.2, 8.8, at.x) * smoothstep(0.9, 0.5, abs(at.y + 1.25) - 1.3 * smoothstep(9.15, 8.75, at.x)) * smoothstep(6.4, 7.2, at.x) * smoothstep(2.9, 2.5, abs(at.z)) * max(inner, smoothstep(0.50, 0.20, shade));
     c = mix(c, vec3(0.115, 0.022, 0.028) * (0.25 + 0.75 * facing), mouthy); a = mix(a, 1.0, mouthy);
