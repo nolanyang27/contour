@@ -31,8 +31,8 @@ main, .close { position: relative; pointer-events: none; }
 main { z-index: 3; }
 main :is(a, button, input, label), .close a { pointer-events: auto; }
 /* The pace of the opening: how far one scrolls while a scene rests, and between two rests. */
-:root { --rest: 207svh; --move: 378svh; }
-.hero, .scene[data-scene=sound] { margin-bottom: 33svh; }   /* the moves next to a short section, which would be quicker */
+:root { --rest: 207svh; --move: 453svh; }
+.hero, .scene[data-scene=sound] { margin-bottom: 50svh; }   /* the moves next to a short section, which would be quicker */
 .scene { min-height: 100svh; padding: 6rem var(--pad) 4rem; display: grid; align-items: center; }
 .scene > div { width: min(36rem, 42vw); }
 .scene:not(.hero, .practice, .close) { min-height: calc(var(--rest) + var(--move)); }
@@ -158,7 +158,7 @@ footer summary { cursor: pointer; } footer summary:hover { color: #fff; }
 footer ul { list-style: none; columns: 3 17rem; column-gap: 2.5rem; padding: .6rem 0 .8rem; } footer li { break-inside: avoid; padding-bottom: .35rem; }
 
 @media (max-width: 860px) {
-  :root { --rest: 162svh; --move: 332svh; }
+  :root { --rest: 162svh; --move: 398svh; }
   nav { display: none; }
   .pill { margin-left: auto; }
   #line { display: none; }
