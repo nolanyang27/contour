@@ -157,6 +157,9 @@ footer details { margin-left: auto; } footer details[open] { flex: 1 0 100%; mar
 footer summary { cursor: pointer; } footer summary:hover { color: #fff; }
 footer ul { list-style: none; columns: 3 17rem; column-gap: 2.5rem; padding: .6rem 0 .8rem; } footer li { break-inside: avoid; padding-bottom: .35rem; }
 
+/* three buttons stay on one line in a narrow column */
+@media (max-width: 1360px) { #controls { flex-wrap: nowrap; gap: .5rem; } #controls button { padding-inline: 1rem; font-size: .875rem; white-space: nowrap; } }
+
 @media (max-width: 860px) {
   :root { --rest: 162svh; --move: 398svh; }
   #pairs button:nth-child(n+7), .wide { display: none; }
