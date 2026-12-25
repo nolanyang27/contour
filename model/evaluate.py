@@ -5,7 +5,7 @@ them, how often is the right one picked? Both vowels count equally, however many
 recordings each has, so guessing gives 0.5. Intervals come from drawing the
 speakers again a thousand times.
 
-Everything that needed a choice, such as which vowels the site leads with, was
+Everything that needed a choice, such as which pairs are reported on their own, was
 settled on the tuning speakers. The test speakers are only scored.
 """
 import argparse
@@ -37,7 +37,7 @@ MERGED = {("ah", "uh"), ("ah", "aw"), ("uh", "aw")}
 # The site gives a verdict from this lead on, and otherwise asks to hear the word
 # again. It is the same rule as CLEAR in web/js/coach.js: log(0.7 / 0.3).
 CLEAR_LEAD = 0.8473
-LEADING = 0.95  # vowels told apart this often by the tuning speakers come first on the site
+LEADING = 0.95  # pairs that reach this on the tuning speakers are also reported on their own
 
 RESAMPLES = 1000
 NOISE_LEVELS = [30, 20, 10, 5]  # dB between the speech and the noise

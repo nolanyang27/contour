@@ -58,7 +58,7 @@ Then, in this order:
 | Speech Commands, by speaker, in five folds | 1, 2, 4 | 0 | 3 |
 | Spoken Words, by speaker, in twenty folds | 2 to 19 | 1 | 0 |
 
-Every choice was made on the tuning speakers: the size of the network, how recordings are varied, the number of readings, and the pairs of vowels that count as leading. `evaluate.py --rehearse` scores those speakers. The shipped networks were scored on the test speakers once, when they were final. The two copies that exist only for comparison, `moment.pt` and `vowels_unseen.pt`, were scored right after.
+Every choice behind the scores was made on the tuning speakers: the size of the network, how recordings are varied, the number of readings, and which pairs of vowels count as the best. `evaluate.py --rehearse` scores those speakers. The shipped networks were scored on the test speakers once, when they were final. The two copies that exist only for comparison, `moment.pt` and `vowels_unseen.pt`, were scored right after.
 
 `final.pt`, which moves the tongue live, was trained on every fold but 0, so it has heard the test speakers. The comparison below uses `moment.pt` instead, the same network trained without them.
 
@@ -74,7 +74,7 @@ What each part adds, on the same speakers:
 
 With background noise added to 3,000 of the single words:
 
-| Speech above noise | Accuracy | With a repeat when unsure | Asks again |
+| Speech above noise | Accuracy | When it gives a verdict | Asks again |
 | --- | --- | --- | --- |
 | 30 dB | 95.7% | 98.0% | 7% |
 | 20 dB | 95.5% | 98.0% | 8% |
@@ -100,5 +100,5 @@ The averages leave out the three pairs among the vowels of "hot", "cup" and "dog
 
 - Nobody's tongue was measured. The recordings say which vowel was spoken, and the shape for it comes from the simulator and Hillenbrand's measurements. The scores show that vowels are told apart, not that the drawn shape is right.
 - The words cut from sentences are much shorter and less clear than words said alone, and score lower.
-- `vowels_unseen.pt` never heard nine of the Speech Commands words, nor one word in ten of the other corpus. It exists only to test new words.
+- `vowels_unseen.pt` never heard thirteen of the Speech Commands words, nor one word in ten of the other corpus. It exists only to test new words.
 - The intervals come from drawing the test speakers again a thousand times. They don't cover the chance that another training run comes out a little differently.

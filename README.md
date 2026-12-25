@@ -6,17 +6,17 @@
 
 ![Contour's practice screen, with the head opened to show the tongue](docs/practice.jpg)
 
-It runs on a custom AI model, trained from scratch on 589,824 simulated mouths and 341,491 recordings of 35,847 people.
+It runs on a custom AI model, trained from scratch on simulated mouths, 589,824 of them, and 341,491 recordings of 35,847 people.
 
 | Tested on 522 people it had never heard | Accuracy |
 | --- | --- |
-| First try, on the 22 pairs of vowels it leads with | **97.5%** |
-| The same pairs, when it can ask for a repeat (4 times in 100) | **98.9%** |
+| First try, on the 22 pairs of vowels it tells apart best | **97.5%** |
+| The same pairs, when it gives a verdict (4 times in 100 it asks to hear the word again) | **98.9%** |
 | First try, across all 33 pairs | **96.3%** |
 
 ## What it does
 
-- **Practice a word.** 4,540 common words, each set against a rival that differs in its vowel, such as cheese and choose. 1,848 of them come with a recording of a real person.
+- **Practice a word.** 4,540 common words, each set against a rival that differs in its vowel, such as cheese and choose. 1,848 of them come with a recording of a real person, chosen for a clear vowel.
 - **Speak freely.** Say anything, and watch your tongue and your vowels as you talk.
 - **Explore.** Drag the tongue and lips, hear the sound that shape makes, and see what the network infers from it.
 
@@ -33,16 +33,16 @@ Two networks run in the browser. One reads a single moment of sound and moves th
 
 ## Results
 
-Every score answers the same question: given a recording and two vowels, how often is the right one picked? Both vowels count equally, so guessing gives 50%. The speakers were never used in training. Choices were made on a separate group, including which 22 pairs count as leading, and the shipped networks were scored on these speakers once.
+Every score answers the same question: given a recording and two vowels, how often is the right one picked? Both vowels count equally, so guessing gives 50%. The speakers were never used in training. Choices were made on a separate group, including which 22 pairs count as the best, and the shipped networks were scored on these speakers once. The third row uses a separate copy that never heard those words.
 
-| Test | Accuracy | 95% interval | With a repeat when unsure | Asks again |
+| Test | Accuracy | 95% interval | When it gives a verdict | Asks again |
 | --- | --- | --- | --- | --- |
 | All 33 pairs of vowels (522 speakers) | 96.3% | 95.8 to 96.8% | 98.4% | 7% |
-| The 22 pairs it leads with, picked on other speakers (522 speakers) | 97.5% | 97.1 to 97.9% | 98.9% | 4% |
-| Words no network had heard in training (517 speakers) | 91.6% | 90.9 to 92.4% | 95.3% | 14% |
+| The 22 pairs it tells apart best, picked on other speakers (522 speakers) | 97.5% | 97.1 to 97.9% | 98.9% | 4% |
+| Words left out of training, 18 pairs (517 speakers) | 91.6% | 90.9 to 92.4% | 95.3% | 14% |
 | Words cut from running sentences, 4,061 different ones (1,900 speakers) | 87.2% | 86.7 to 87.8% | 92.3% | 19% |
 
-The first design, which hears a single moment of the vowel, makes three times as many mistakes on the same people. The averages leave out the three pairs among the vowels of "hot", "cup" and "dog", which many Americans say alike. Contour covers English vowels, and the tongue it draws is an estimate from sound, not a measurement. [`model/README.md`](model/README.md#results) has the score of every pair, what each part of the design adds, and how the network copes with noise.
+The first design, which hears a single moment of the vowel, makes three times as many mistakes on the same people. The averages leave out the three pairs among the vowels of "hot", "cup" and "dog", which many Americans say alike. The hardest pairs score lower: "sheep" and "ship" are told apart 91.5% of the time, and "bed" and "bad" 87.3%. Contour covers English vowels, and the tongue it draws is an estimate from sound, not a measurement. [`model/README.md`](model/README.md#results) has the score of every pair, how the versions compare, and how the network copes with noise.
 
 ## Run it
 
@@ -51,7 +51,7 @@ npm start     # serves web/ on http://localhost:8000
 npm test      # needs Node 20 or newer
 ```
 
-There is no build step. [`model/`](model) holds the simulator, the training and the evaluation, with instructions to reproduce everything above. [`anatomy/`](anatomy) builds the head.
+There is no build step. [`model/`](model) holds the simulator, the training and the evaluation, with instructions to reproduce everything above. [`anatomy/`](anatomy) keeps the scripts that built the head, for reference.
 
 | Folder | What is in it |
 | --- | --- |
@@ -66,6 +66,6 @@ There is no build step. [`model/`](model) holds the simulator, the training and 
 - Vowel measurements: [Hillenbrand et al., 1995](https://doi.org/10.1121/1.411872)
 - Pronunciations: [CMU Pronouncing Dictionary](https://github.com/cmusphinx/cmudict). Word frequencies: [wordfreq](https://github.com/rspeer/wordfreq)
 - Head and teeth: [GNM Head](https://github.com/google/GNM) by Google, Apache License 2.0, reshaped (license in `licenses/`)
-- [three.js](https://threejs.org), MIT, and the [Geist](https://vercel.com/font) typeface, SIL Open Font License
+- [three.js](https://threejs.org), MIT (license in `licenses/`), and the [Geist](https://vercel.com/font) typeface, SIL Open Font License
 
 Built by Nolan Yang for FRONTIER//26. Code under the MIT license.

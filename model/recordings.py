@@ -39,7 +39,7 @@ WORD_VOWELS = {
 TEST_ONLY_WORDS = ["left"]
 
 # Where the vowel sits in the voiced part of each word (0 = start, 1 = end), set
-# by hand from how the word is said. The shipped network was trained with these.
+# by hand from how the word is said. The live network was trained with these.
 # pronunciation.py came later and works for any word.
 TRAINING_SPANS = {
     "three": (0.65, 0.9), "tree": (0.65, 0.9), "sheila": (0.15, 0.35),
