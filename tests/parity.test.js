@@ -1,17 +1,19 @@
 // The browser code must give the same answers as the Python code that trained and scored the network.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { SIZE, listen, resample } from "../web/js/sound.js";
 import { areas, gain, gaps, harmonics, render, REST } from "../web/js/mouth.js";
-import { TongueNet, Vowels, vowelMoments, medianShape } from "../web/js/net.js";
-import { PAIRS, advise } from "../web/js/coach.js";
+import { TongueNet, VowelNet, Vowels, vowelMoments } from "../web/js/net.js";
+import { CLEAR, advise } from "../web/js/coach.js";
+import { EXAMPLES, KEY_WORDS, Library } from "../web/js/library.js";
 
 const read = (p) => readFileSync(new URL(p, import.meta.url));
-const fixtures = JSON.parse(read("fixtures.json")), refs = JSON.parse(read("../web/data/vowels.json"));
-const bin = read("../web/data/tongue-net.bin");
-const net = new TongueNet(bin.buffer.slice(bin.byteOffset, bin.byteOffset + bin.length), refs.sizes), vowels = new Vowels(refs);
-const wav = (w) => { const b = read(`../web/samples/${w}.wav`); return Float32Array.from({ length: (b.length - 44) / 2 }, (_, i) => b.readInt16LE(44 + i * 2) / 32768); };
+const fixtures = JSON.parse(read("fixtures/fixtures.json")), refs = JSON.parse(read("../web/data/vowels.json"));
+const bytes = (p) => { const b = read(p); return b.buffer.slice(b.byteOffset, b.byteOffset + b.length); };
+const net = new TongueNet(bytes("../web/data/tongue-net.bin"), refs.tongue), hearer = new VowelNet(bytes("../web/data/vowel-net.bin"), refs.vowel), vowels = new Vowels(refs);
+const library = new Library(read("../web/data/words.txt").toString());
+const wav = (w) => { const b = read(`fixtures/${w}.wav`); return Float32Array.from({ length: (b.length - 44) / 2 }, (_, i) => b.readInt16LE(44 + i * 2) / 32768); };
 const near = (a, b, tol) => a.forEach((x, i) => assert.ok(Math.abs(x - b[i]) < tol, `${i}: ${x} vs ${b[i]}`));
 function frames(x) {
   const pad = new Float32Array(x.length + SIZE), out = [];
@@ -51,15 +53,26 @@ test("recordings at 44.1 and 48 kHz give the same reading as 16 kHz", () => {
   }
 });
 
-const spans = Object.fromEntries(Object.values(JSON.parse(read("../web/samples/samples.json"))).flat().map((c) => [c.word, c.span]));
-test("sample voices land on their own side of each pair", () => {
-  for (const [a, b, va, vb] of [["three", "six", "iy", "ih"], ["bed", "cat", "eh", "ae"], ["bird", "up", "er", "uh"], ["three", "two", "iy", "uw"]]) {
-    const s = (w) => vowels.between(medianShape(vowelMoments(frames(wav(w)), spans[w]).map((f) => f.gap)), va, vb);
-    assert.ok(s(a) < 0.5 && s(b) > 0.5, `${a} ${s(a)} ${b} ${s(b)}`);
-  }
+for (const { word, span, vowel, gap, says } of fixtures.words) test(`a whole vowel is heard as in Python in "${word}"`, () => {
+  const got = hearer.hear(vowelMoments(frames(wav(word)), span));
+  near([...got.gap], gap, 5e-3); near([...got.says], says, 2e-2);
+  assert.equal(refs.vowels[got.says.indexOf(Math.max(...got.says))], vowel);
 });
 
-test("silence is refused, not read", () => assert.equal(vowelMoments(frames(new Float32Array(16000))), null));
+test("every word has a rival with another vowel, a place for its vowel, and a recording if it says so", () => {
+  for (const word of library.list) {
+    const { left, right } = library.pair(word), [from, to] = left.span;
+    assert.ok(refs.aim[left.vowel] && refs.aim[right.vowel] && left.vowel !== right.vowel && word !== right.word, word);
+    assert.ok(from >= 0 && from < to && to <= 1, word);
+    assert.equal(left.recorded, existsSync(new URL(`../web/voices/${word}.mp3`, import.meta.url)), word);
+  }
+  for (const word of [...EXAMPLES, ...Object.values(KEY_WORDS)]) assert.ok(library.words.has(word), word);
+});
+test("typing finds words by how they start", () => {
+  assert.ok(library.matches("shee").includes("sheep")); assert.equal(library.matches("sheep")[0], "sheep"); assert.deepEqual(library.matches("zzz"), []);
+});
+
+test("silence is refused, not read", () => assert.equal(vowelMoments(frames(new Float32Array(16000)), [0.1, 0.9]), null));
 
 const shapeFor = (vowel, rival) => advise({ gap: refs.aim[rival], target: refs.aim[vowel], other: refs.aim[rival], usual: refs.usual, score: 0, goal: "a", rival: "b" });
 test("advice points from the other vowel toward the target", () => {
@@ -69,8 +82,7 @@ test("advice points from the other vowel toward the target", () => {
   assert.match(shapeFor("ae", "eh"), /Draw the back of the tongue/);
 });
 test("a vowel on target is confirmed, not corrected", () => {
-  for (const { left, right } of PAIRS) for (const [goal, rival] of [[left, right], [right, left]]) {
-    const gap = refs.aim[goal.vowel], score = vowels.between(gap, rival.vowel, goal.vowel);
-    assert.match(advise({ gap, target: gap, other: refs.aim[rival.vowel], usual: refs.usual, score, goal: goal.word, rival: rival.word }), /^That reads as/);
-  }
+  const target = refs.aim.iy, other = refs.aim.ih;
+  assert.match(advise({ gap: target, target, other, usual: refs.usual, score: CLEAR + 0.01, goal: "sheep", rival: "ship" }), /^That reads as “sheep”/);
+  assert.match(advise({ gap: other, target, other, usual: refs.usual, score: 0.5, goal: "sheep", rival: "ship" }), /^That falls between/);
 });

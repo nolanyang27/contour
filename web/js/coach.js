@@ -1,10 +1,4 @@
 // Turns the difference between two mouth shapes into one plain instruction.
-export const PAIRS = [
-  { left: { word: "sheep", vowel: "iy" }, right: { word: "ship", vowel: "ih" } },
-  { left: { word: "bed", vowel: "eh" }, right: { word: "bad", vowel: "ae" } },
-  { left: { word: "bird", vowel: "er" }, right: { word: "bud", vowel: "uh" } },
-  { left: { word: "tea", vowel: "iy" }, right: { word: "two", vowel: "uw" } },
-];
 
 // Parts of the mouth a learner can feel, as ranges of tubes, and what to do when the passage is too wide or too narrow there.
 const REGIONS = [

@@ -44,7 +44,7 @@ const FIGURES = {
   },
   adapt(canvas) {
     return (t) => {
-      const { c, w, h, d } = setup(canvas), total = 2053, cols = Math.ceil(Math.sqrt((total * w) / h)), step = w / cols;
+      const { c, w, h, d } = setup(canvas), total = 2100, cols = Math.ceil(Math.sqrt((total * w) / h)), step = w / cols;
       for (let i = 0; i < total; i++) {
         const x = i % cols, y = Math.floor(i / cols), lit = Math.max(0, Math.sin(x * 0.17 + t * 0.9 + Math.sin(y * 0.21 + t * 0.35) * 2)) ** 6;
         c.fillStyle = lit > 0.04 ? `rgba(255,${Math.round(180 - 103 * lit)},${Math.round(180 - 86 * lit)},${0.35 + 0.65 * lit})` : "rgba(255,255,255,.3)";
@@ -61,15 +61,19 @@ export function figures({ net, results }) {
   for (const canvas of moving) { canvas.paint = FIGURES[canvas.dataset.figure](canvas, { net }); watch.observe(canvas); }
   if (!calm) { const tick = (t) => { requestAnimationFrame(tick); for (const f of moving) if (f.live) f.paint(t / 1000); }; requestAnimationFrame(tick); }
 
-  const LIKE = ["three six", "bed cat", "bird up", "three two"], list = document.getElementById("bars"), pct = (v) => `${Math.round(v * 100)}%`;
-  list.append(...results.pairs.filter((p) => LIKE.includes(`${p.a} ${p.b}`)).map((p) => {
-    const bar = el("div", { className: "bar" });
-    bar.append(el("i", { style: `width:${p.score * 100}%` }), el("u", { style: `left:${p.low * 100}%;width:${(p.high - p.low) * 100}%` }));
-    return el("li", {}, el("span", {}, el("b", { textContent: `“${p.a}” or “${p.b}”` }), ` ${(p.n[0] + p.n[1]).toLocaleString("en")} recordings`), bar, el("strong", { textContent: pct(p.score) }));
-  }));
-  list.classList.add("wait");
-  new IntersectionObserver(([e], o) => { if (e.isIntersecting) { list.classList.remove("wait"); o.disconnect(); } }, { threshold: 0.3 }).observe(list);
-  document.getElementById("speakers").textContent = results.speakers;
+  const { all, leading, one_moment: first, trained_on: trained } = results;
+  const percent = (x) => `${(x * 100).toFixed(1)}%`, count = (n) => n.toLocaleString("en-US");
+  const fill = (id, rows) => document.getElementById(id).append(...rows.map(([number, text]) => el("div", {}, el("dt", { textContent: number }), el("dd", { textContent: text }))));
+  document.getElementById("speakers").textContent = count(all.speakers);
+  fill("counts", [["589,824", "simulated mouths"], [count(trained.recordings), "real recordings"], [count(trained.speakers), "voices"], [count(trained.words), "different words"]]);
+  fill("scores", [
+    [percent(leading.score), `right on the first try, on the ${leading.pairs} pairs of vowels it leads with`],
+    [percent(leading.sure.score), `right on those pairs when it can ask for a repeat, which it does ${Math.round(leading.asks_again * 100)} times in 100`],
+    [percent(all.score), `right on the first try, across all ${all.pairs} pairs`],
+  ]);
+  const fewer = 1 - (1 - all.score) / (1 - first.score);
+  document.getElementById("method-note").append(`That is ${Math.round(fewer * 100)}% fewer mistakes than our first design, which hears a single moment of the vowel. The ${leading.pairs} pairs were picked on other speakers, and the ${all.pairs} leave out those among “hot”, “cup” and “dog”, which many Americans say alike. Contour covers English vowels and estimates the tongue from sound. `,
+    el("a", { href: "https://github.com/nolanyang27/contour#results", textContent: "Every result" }), ".");
   document.getElementById("simerr").textContent = `${results.sim_mm.toFixed(1)} mm`;
   document.getElementById("simbase").textContent = `${results.sim_guess_mm.toFixed(1)} mm`;
 }

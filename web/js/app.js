@@ -1,24 +1,27 @@
 import { RATE, SIZE, listen, resample } from "./sound.js";
 import { REST, gaps, harmonics, render } from "./mouth.js";
-import { TongueNet, Vowels, medianShape, movement, vowelMoments } from "./net.js";
+import { TongueNet, VowelNet, Vowels, movement, vowelMoments } from "./net.js";
 import { slow } from "./slow.js";
 import { Head } from "./head.js";
-import { CLEAR, PAIRS, advise } from "./coach.js";
+import { CLEAR, advise } from "./coach.js";
+import { EXAMPLES, KEY_WORDS, Library } from "./library.js";
 import { story } from "./story.js";
 import { drawBands, figures } from "./figures.js";
 import { animate } from "./words.js";
 
 const HOP = 160;
 const $ = (id) => document.getElementById(id);
-const [refs, weights, clips, results] = await Promise.all([
+const [refs, tongueWeights, results, list] = await Promise.all([
   fetch("data/vowels.json").then((r) => r.json()),
   fetch("data/tongue-net.bin").then((r) => r.arrayBuffer()),
-  fetch("samples/samples.json").then((r) => r.json()),
   fetch("data/results.json").then((r) => r.json()),
+  fetch("data/words.txt").then((r) => r.text()),
 ]);
-const net = new TongueNet(weights, refs.sizes), vowels = new Vowels(refs), head = Head.open($("head"));
-const rest = gaps(REST);
-let audio, pair = PAIRS[0], side = "left", dots = [], last = null, playing = null, mode = "say";
+const net = new TongueNet(tongueWeights, refs.tongue), vowels = new Vowels(refs), head = Head.open($("head"));
+// the larger network gives the verdicts, so the page does not wait for it
+const hearer = fetch("data/vowel-net.bin").then((r) => r.arrayBuffer()).then((weights) => new VowelNet(weights, refs.vowel));
+const rest = gaps(REST), library = new Library(list);
+let audio, pair = library.pair(EXAMPLES[0]), side = "left", dots = [], last = null, playing = null, mode = "say";
 
 const context = () => { audio ??= new AudioContext(); audio.resume(); return audio; };
 const goal = () => pair[side], other = () => pair[side === "left" ? "right" : "left"];
@@ -31,13 +34,49 @@ function hearing(bands, level = 1) { drawBands($("ear"), bands ?? new Float32Arr
 
 /* Practice */
 function drawWords() {
-  $("pairs").replaceChildren(...PAIRS.map((p) => button(`${p.left.word} / ${p.right.word}`, () => { pair = p; side = "left"; reset(); }, p === pair)));
+  $("pairs").replaceChildren(...EXAMPLES.filter((w) => library.words.has(w)).map((w) => button(w, () => choose(w), w === pair.left.word)));
   $("words").replaceChildren(...["left", "right"].map((s) => button(pair[s].word, () => { side = s; reset(); }, s === side)));
+  $("words").style.setProperty("--letters", Math.max(9, pair.left.word.length + pair.right.word.length));
   $("goal").style.cssText = `width:${(1 - CLEAR) * 100}%; left:${side === "left" ? 0 : CLEAR * 100}%`;
-  const near = [pair.left, pair.right].flatMap(({ vowel, word }) => (clips[vowel] ?? []).map((c) => ({ ...c, like: word })));
-  $("strangers").replaceChildren(Object.assign(document.createElement("span"), { textContent: "Or play a recorded speaker:" }),
-    ...near.map((c) => button(c.word, () => speaker(c))));
+  $("listen").disabled = !goal().recorded;
 }
+function choose(word) {
+  const found = library.pair(word);
+  if (!found) { $("advice").textContent = `“${word}” isn't in the library yet. Contour has ${library.list.length.toLocaleString("en")} common words with one steady vowel, such as “${EXAMPLES[0]}”.`; return; }
+  pair = found; side = "left"; $("typed").value = ""; suggest(); reset();
+}
+
+/* Finding a word */
+let marked = -1;
+function suggest() {
+  const typed = $("typed").value.trim().toLowerCase(), found = typed ? library.matches(typed) : [];
+  marked = -1;
+  $("matches").replaceChildren(...found.map((word) => {
+    const li = document.createElement("li"), { rival } = library.words.get(word), against = document.createElement("small");
+    li.role = "option"; li.id = `match-${word}`;
+    if (rival.word !== KEY_WORDS[rival.vowel]) against.textContent = `or ${rival.word}`;
+    li.append(word, " ", against);
+    li.onpointerdown = (e) => { e.preventDefault(); choose(word); $("typed").blur(); };
+    return li;
+  }));
+  $("matches").hidden = !found.length; $("typed").setAttribute("aria-expanded", !!found.length); $("typed").removeAttribute("aria-activedescendant");
+}
+$("typed").oninput = $("typed").onfocus = suggest;
+$("typed").onblur = () => { $("matches").hidden = true; $("typed").setAttribute("aria-expanded", false); };
+$("typed").onkeydown = (e) => {
+  const items = [...$("matches").children];
+  if (e.key === "Escape") { $("typed").value = ""; suggest(); }
+  if (!items.length || (e.key !== "ArrowDown" && e.key !== "ArrowUp")) return;
+  e.preventDefault(); marked = (marked + (e.key === "ArrowDown" ? 1 : items.length - (marked < 0 ? 0 : 1))) % items.length;
+  items.forEach((li, i) => li.setAttribute("aria-selected", i === marked)); $("typed").setAttribute("aria-activedescendant", items[marked].id);
+};
+$("find").onsubmit = (e) => {
+  e.preventDefault();
+  const typed = $("typed").value.trim().toLowerCase();
+  if (typed) { choose($("matches").children[marked]?.firstChild.textContent ?? typed); $("typed").blur(); }
+};
+$("surprise").onclick = () => choose(library.surprise());
+
 function button(text, click, pressed) {
   const b = document.createElement("button");
   b.textContent = text; b.onclick = click;
@@ -47,7 +86,7 @@ function button(text, click, pressed) {
 function reset() {
   stop(); dots = []; last = null; $("again").hidden = true;
   drawWords(); drawDots(); show(rest); hearing();
-  $("advice").textContent = mic ? `Say “${goal().word}” and stretch the vowel.` : `The blue line shows where the tongue goes for “${goal().word}”. Say the word and match it.`;
+  $("advice").textContent = mic ? `Say “${goal().word}” and stretch the vowel.` : `The blue line shows where the tongue goes for “${goal().word}”. Say it and match the line.`;
 }
 /** One dot for each attempt, and a larger one that follows the sound while it plays. */
 function drawDots(live) {
@@ -68,15 +107,17 @@ function analyze(samples) {
   }
   return frames;
 }
-function judge(samples, clip) {
-  const frames = analyze(samples), best = vowelMoments(frames, clip?.span);
+async function judge(samples, clip) {
+  const asked = goal(), frames = analyze(samples), span = asked.span, best = vowelMoments(frames, span);
   if (!best) { $("advice").textContent = `That was too short to read. Say “${goal().word}” again and stretch the vowel.`; return; }
-  const gap = medianShape(best.map((f) => f.gap)), score = scoreOf(gap);
+  const { gap, says } = (await hearer).hear(best);
+  if (goal() !== asked) return;                             // they picked another word in the meantime
+  const score = vowels.verdict(says, other().vowel, goal().vowel);
   dots = [...dots, score].slice(-8);
   const say = clip
-    ? `This “${clip.word}” lands ${score > CLEAR ? `on the “${goal().word}” side` : score < 1 - CLEAR ? `on the “${other().word}” side` : "between the two words"}.`
+    ? `This speaker’s “${clip}” lands ${score > CLEAR ? `on the “${goal().word}” side` : score < 1 - CLEAR ? `on the “${other().word}” side` : "between the two words"}.`
     : advise({ gap, target: target(), other: refs.aim[other().vowel], usual: refs.usual, score, goal: goal().word, rival: other().word });
-  last = { samples, frames, gap, path: movement(frames, rest, gap, clip?.span) };
+  last = { samples, frames, gap, path: movement(frames, rest, gap, span) };
   drawDots(); show(gap); $("advice").textContent = say; $("again").hidden = false;
 }
 function stop() { if (playing) { playing.onended = null; try { playing.stop(); } catch {} playing = null; } }
@@ -99,21 +140,21 @@ function replay(speed) {
   tick();
 }
 const blend = (a, b, t) => Float32Array.from(a, (v, i) => v + (b[i] - v) * t);
-async function speaker(clip) {
-  context();
-  const data = await fetch(`samples/${clip.file}`).then((r) => r.arrayBuffer()), v = new DataView(data);
-  const samples = Float32Array.from({ length: (data.byteLength - 44) / 2 }, (_, i) => v.getInt16(44 + i * 2, true) / 32768);
-  judge(samples, clip); replay(1);
+/** Plays a real person saying the word, and reads their vowel like anyone else's. */
+async function speaker(word) {
+  const ctx = context(), data = await fetch(`voices/${word}.mp3`).then((r) => r.arrayBuffer()), sound = await ctx.decodeAudioData(data);
+  if (mode !== "say" || goal().word !== word) return;       // they moved on while it was loading
+  await judge(resample(sound.getChannelData(0), sound.sampleRate), word); replay(1);
 }
 
 /* Microphone */
 let mic = null;
 async function toggleMic() {
-  if (mic) { mic.stream.getTracks().forEach((t) => t.stop()); mic.node.disconnect(); mic = null; $("mic").textContent = "Start speaking"; $("mic").classList.remove("on"); show(rest); return; }
+  if (mic) { mic.stream.getTracks().forEach((t) => t.stop()); mic.node.disconnect(); mic = null; $("mic").textContent = "Start speaking"; $("mic").classList.remove("on"); hearing(); if (mode === "free") quiet(); else show(last?.gap ?? rest); return; }
   let stream;
   try {
     stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
-  } catch { $("advice").textContent = "The browser didn't allow the microphone. Allow it in the address bar, or play a recorded speaker below."; return; }
+  } catch { $("advice").textContent = "The browser didn't allow the microphone. Allow it in the address bar, or press “Hear a speaker”."; return; }
   const ctx = context();
   await ctx.audioWorklet.addModule("js/tap.js");
   const src = ctx.createMediaStreamSource(stream), node = new AudioWorkletNode(ctx, "tap");
@@ -121,7 +162,7 @@ async function toggleMic() {
   mic = { stream, node, from: ctx.sampleRate, ring: new Float32Array(Math.ceil(ctx.sampleRate * 4)), total: 0, gap: rest, start: null, heard: 0, quiet: 0, floor: 0.003 };
   node.port.onmessage = ({ data }) => hear(data);
   $("mic").textContent = "Stop listening"; $("mic").classList.add("on");
-  $("advice").textContent = `Say “${goal().word}” and stretch the vowel.`;
+  if (mode === "say") $("advice").textContent = `Say “${goal().word}” and stretch the vowel.`; else $("heard").textContent = "Listening.";
 }
 function tail(seconds) {
   const n = Math.min(Math.floor(seconds * mic.from), mic.ring.length, mic.total), out = new Float32Array(n);
@@ -131,7 +172,7 @@ function tail(seconds) {
 function hear(block) {
   if (!mic) return;
   for (const x of block) mic.ring[mic.total++ % mic.ring.length] = x;
-  if (playing || mode !== "say" || mic.total < mic.from * 0.1) return;
+  if (playing || mode === "move" || mic.total < mic.from * 0.1) return;
   const x = resample(tail((SIZE + 40) / RATE), mic.from).slice(-SIZE);
   if (x.length < SIZE) return;
   const f = listen(x), now = mic.total / mic.from, step = block.length / mic.from;
@@ -141,7 +182,9 @@ function hear(block) {
     const { gap } = net.run(f.bands);
     mic.start ??= now; mic.heard += step; mic.quiet = 0;
     mic.gap = blend(mic.gap, gap, 0.3);
+    if (mode === "free") { light(mic.gap, f.bands); return; }
     show(mic.gap, 1); drawDots(scoreOf(mic.gap)); hearing(f.bands);
+  } else if (mode === "free") { settle(step);
   } else if (mic.start !== null) {
     mic.quiet += step;
     if (mic.quiet > 0.3) {
@@ -151,6 +194,27 @@ function hear(block) {
     }
   } else if (!last) { mic.gap = blend(mic.gap, rest, 0.08); show(mic.gap); }
 }
+
+/* Speaking freely */
+let odds = null, held = null, said = [];
+$("board").append(...Object.entries(KEY_WORDS).map(([vowel, word]) => Object.assign(document.createElement("span"), { textContent: word, id: `v-${vowel}` })));
+function drawBoard() { for (const vowel in KEY_WORDS) $(`v-${vowel}`).style.setProperty("--p", (odds?.[vowel] ?? 0).toFixed(3)); }
+function light(gap, bands) {
+  const now = vowels.odds(gap); odds ??= now;
+  for (const vowel in now) odds[vowel] += (now[vowel] - odds[vowel]) * 0.35;
+  const [top, p] = Object.entries(odds).sort((a, b) => b[1] - a[1])[0];
+  held = p > 0.5 ? { vowel: top, long: held?.vowel === top ? held.long + 1 : 1 } : null;
+  if (held?.long === 2 && said.at(-1) !== top) { said = [...said, top].slice(-7); $("heard").textContent = `Your last vowels: ${said.filter(Boolean).map((v) => KEY_WORDS[v]).join(", ")}`; }
+  head.draw({ gap, loud: 1 }); hearing(bands); drawBoard();
+}
+/** The board fades between words. */
+function settle(seconds) {
+  if (!odds) return;
+  for (const vowel in odds) odds[vowel] *= Math.exp(-seconds * 6);
+  held = null; mic.quiet += seconds; if (mic.quiet > 0.3) { said.push(null); said = said.filter((v, i) => v || said[i - 1]); }
+  mic.gap = blend(mic.gap, rest, 0.06); head.draw({ gap: mic.gap }); hearing(); drawBoard();
+}
+function quiet() { odds = held = null; said = []; drawBoard(); head.draw({ gap: rest }); hearing(); $("heard").textContent = "Press the button and talk."; }
 
 /* Move the mouth */
 let mouth = { ...REST }, voice = null, waiting = 0;
@@ -196,18 +260,20 @@ $("practice").addEventListener("pointerdown", (e) => { if (!e.target.closest("#p
 $("practice").addEventListener("pointermove", (e) => { if (!e.target.closest("#panel")) drag(e); });
 
 const KEYS = {
+  free: '<span><i></i>Your tongue</span>',
   say: '<span><i></i>Your tongue</span><span><i class="line"></i>Aim here</span>',
   move: '<span><i></i>The shape you set</span><span><i class="dots"></i>The network’s estimate</span>',
 };
 function open(name) {
   mode = name; head.locked = name === "move"; stop();
   if (voice) toggleSound();
-  for (const m of ["say", "move"]) { $(m).hidden = m !== name; $(`tab-${m}`).setAttribute("aria-pressed", m === name); }
+  for (const m of ["say", "free", "move"]) { $(m).hidden = m !== name; $(`tab-${m}`).setAttribute("aria-pressed", m === name); }
+  $("ear").hidden = $("controls").hidden = name === "move"; $("listen").hidden = name !== "say";
   $("practice").classList.toggle("shaping", name === "move");
   $("key").innerHTML = head.view ? KEYS[name] : "3D graphics are turned off in this browser, so the head is missing. The coach still works.";
-  name === "move" ? drawMouth() : reset();
+  if (name === "move") drawMouth(); else if (name === "say") reset(); else { $("again").hidden = true; quiet(); }
 }
-$("tab-say").onclick = () => open("say"); $("tab-move").onclick = () => { if (mic) toggleMic(); open("move"); };
+$("tab-say").onclick = () => open("say"); $("tab-free").onclick = () => open("free"); $("listen").onclick = () => speaker(goal().word); $("tab-move").onclick = () => { if (mic) toggleMic(); open("move"); };
 $("mic").onclick = toggleMic; $("again").onclick = () => replay(0.5); $("sound").onclick = toggleSound;
 $("lips").oninput = (e) => { mouth.lips = +e.target.value; later(); };
 $("tip").oninput = (e) => { mouth.tipUp = +e.target.value; later(); };
@@ -220,6 +286,6 @@ story({ head, refs, net, onScene(name) {
   const here = name === "practice";
   if (!here) { if (mic) toggleMic(); if (voice) toggleSound(); stop(); }
   head.locked = here && mode === "move";
-  if (here) mode === "move" ? drawMouth() : show(last?.gap ?? rest);
+  if (here) mode === "move" ? drawMouth() : mode === "say" ? show(last?.gap ?? rest) : head.draw({ gap: rest });
 } });
 head.ready.then(() => $("head").classList.add("ready"));

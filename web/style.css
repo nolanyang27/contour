@@ -29,7 +29,7 @@ body.cut :is(#head, main, #page, .close, footer) { opacity: 0; transition: opaci
 main, #page, .close, footer { transition: opacity .5s; }
 main, .close { position: relative; pointer-events: none; }
 main { z-index: 3; }
-main :is(a, button, input, label), .close a { pointer-events: auto; }
+main :is(a, button, input, label, form), .close a { pointer-events: auto; }
 /* The pace of the opening: how far one scrolls while a scene rests, and between two rests. */
 :root { --rest: 207svh; --move: 453svh; }
 .hero, .scene[data-scene=sound] { margin-bottom: 50svh; }   /* the moves next to a short section, which would be quicker */
@@ -89,7 +89,7 @@ h3 { font-size: 1.5rem; line-height: 1.2; font-weight: 600; letter-spacing: -.03
 .scene.practice > .stage { position: sticky; top: 0; width: auto; height: 100svh; min-height: 34rem; padding: 5.5rem var(--pad) 3rem; display: grid; align-items: center; }
 #panel { width: min(36rem, 42vw); }
 #panel { display: grid; gap: 1.6rem; justify-items: start; }
-#say, #move { display: grid; gap: 1.3rem; width: 100%; }
+#say, #move { display: grid; gap: 1.2rem; width: 100%; }
 .tabs { display: inline-flex; border-radius: 99px; padding: 4px; background: rgb(38 38 42 / .75); }
 .tabs button { padding: .42rem 1.15rem; border-radius: 99px; color: #c4c4c9; font-size: .9375rem; }
 .tabs [aria-pressed=true] { background: #fff; color: #000; }
@@ -97,11 +97,22 @@ h3 { font-size: 1.5rem; line-height: 1.2; font-weight: 600; letter-spacing: -.03
 #pairs button { color: #85858b; font-size: 1rem; padding: .2rem 0; border-bottom: 2px solid transparent; transition: color .15s; }
 #pairs button:hover { color: #fff; }
 #pairs [aria-pressed=true] { color: #fff; border-color: #fff; }
-#presets button, #strangers button { border-radius: 99px; padding: .34rem 1rem; font-size: .9375rem; background: rgb(38 38 42 / .75); }
+#presets button { border-radius: 99px; padding: .34rem 1rem; font-size: .9375rem; background: rgb(38 38 42 / .75); }
 #presets { gap: .5rem; }
-#presets button:hover, #strangers button:hover { background: #37373c; }
-#words { display: flex; justify-content: space-between; align-items: baseline; }
-#words button { font-size: clamp(3.2rem, 7vw, 6.75rem); line-height: 1; font-weight: 600; letter-spacing: -.06em; color: #6d6d75; transition: color .2s; }
+#presets button:hover { background: #37373c; }
+#find { position: relative; display: flex; gap: .6rem; width: 100%; }
+#typed { flex: 1; font-size: 1.125rem; padding: .7rem 1.2rem; border: 1px solid #4a4a50; border-radius: 99px; background: rgb(0 0 0 / .55); }
+#typed::placeholder { color: #a1a1a6; } #typed:focus { outline: 0; border-color: #fff; }
+#surprise { white-space: nowrap; border-radius: 99px; padding: .7rem 1.2rem; background: rgb(38 38 42 / .75); } #surprise:hover { background: #37373c; }
+#matches { position: absolute; z-index: 2; inset: calc(100% + .4rem) 0 auto; list-style: none; padding: .4rem; border-radius: 1.2rem; background: #17171a; pointer-events: auto; }
+#matches li { padding: .5rem .9rem; border-radius: .8rem; font-size: 1.125rem; cursor: pointer; } #matches li:hover, #matches [aria-selected=true] { background: #2c2c31; }
+#matches small { color: var(--mute); font-size: .9375rem; margin-left: .4rem; }
+#free { display: grid; gap: 1.3rem; width: 100%; } #free p { color: #dcdce0; font-size: 1.125rem; line-height: 1.4; }
+#board { display: grid; grid-template-columns: repeat(3, 1fr); gap: .2rem 1.2rem; }
+#board span { --p: 0; font-size: clamp(1.9rem, 3.4vw, 3.4rem); line-height: 1.15; font-weight: 600; letter-spacing: -.05em; color: color-mix(in srgb, var(--you) calc(var(--p) * 130%), #6d6d75); transform: scale(calc(1 + var(--p) * .12)); transform-origin: left; }
+#listen:disabled { opacity: .4; cursor: default; }
+#words { --letters: 9; display: flex; justify-content: space-between; align-items: baseline; }
+#words button { font-size: clamp(1.7rem, min(7vw, calc(62vw / var(--letters))), 6.25rem); line-height: 1; font-weight: 600; letter-spacing: -.06em; color: #6d6d75; transition: color .2s; }
 #words button:hover { color: #a5a5ad; }
 #words [aria-pressed=true] { color: var(--ink); }
 #track { position: relative; height: 2rem; background: linear-gradient(#3a3a40, #3a3a40) 0 50% / 100% 2px no-repeat; }
@@ -111,7 +122,6 @@ h3 { font-size: 1.5rem; line-height: 1.2; font-weight: 600; letter-spacing: -.03
 #advice, #reading { font-size: 1.25rem; line-height: 1.4; min-height: 3.5rem; max-width: 32rem; }
 #move > p:first-child { color: #c4c4c9; }
 #ear { width: 100%; height: 3rem; display: block; }
-#strangers { color: var(--mute); font-size: .9375rem; }
 label { display: grid; grid-template-columns: 7.5rem 1fr; align-items: center; gap: 1rem; font-size: .9375rem; color: #d4d4d8; }
 input[type=range] { appearance: none; height: 2px; background: #4a4a50; border-radius: 2px; width: 100%; margin: .8rem 0; }
 input[type=range]::-webkit-slider-thumb { appearance: none; width: 1.15rem; height: 1.15rem; border-radius: 50%; background: #fff; }
@@ -130,6 +140,9 @@ article h2 { max-width: 16ch; }
 dl { display: grid; grid-template-columns: 1.5fr 1fr 1.1fr; gap: 3rem clamp(2rem, 4vw, 5rem); margin: 5rem 0 0; }
 dt { font-size: clamp(2.6rem, 4.9vw, 5rem); line-height: 1; letter-spacing: -.06em; font-weight: 600; white-space: nowrap; }
 dd { margin: 1.1rem 0 0; color: var(--mute); max-width: 24rem; }
+#counts { grid-template-columns: repeat(4, auto); justify-content: space-between; } #counts dt { font-size: clamp(2.2rem, 3.7vw, 3.8rem); }
+#scores { grid-template-columns: repeat(3, 1fr); gap: 1.25rem; }
+#scores > div { background: linear-gradient(160deg, #1b1b1f, #0e0e10); border-radius: 1.75rem; padding: clamp(1.75rem, 2.6vw, 2.75rem); } #scores dd { color: #c4c4c9; font-size: 1.125rem; line-height: 1.4; }
 #method ol { list-style: none; margin-top: 5rem; display: grid; gap: clamp(4rem, 8vw, 7rem); }
 #method li { display: grid; grid-template-columns: 1.25fr 1fr; gap: clamp(2rem, 6vw, 7rem); align-items: center; }
 #method li:nth-child(2) canvas { order: 2; }
@@ -138,19 +151,6 @@ dd { margin: 1.1rem 0 0; color: var(--mute); max-width: 24rem; }
 #method li h3 { font-size: clamp(1.75rem, 2.8vw, 2.6rem); letter-spacing: -.045em; }
 #method li p { color: #c4c4c9; margin-top: 1rem; max-width: 30rem; font-size: 1.125rem; }
 #method li b { color: var(--ink); }
-#bars { list-style: none; margin-top: 4.5rem; display: grid; gap: 2.4rem; }
-#bars li { display: grid; grid-template-columns: 15rem 1fr 7rem; gap: 1.5rem 2rem; align-items: center; }
-#bars span { color: var(--mute); font-size: .9375rem; }
-#bars b { display: block; color: var(--ink); font-size: 1.3125rem; letter-spacing: -.02em; }
-#bars strong { font-size: 3.25rem; letter-spacing: -.055em; line-height: 1; text-align: right; }
-.bar { position: relative; height: 2.5rem; background: #17171a; }
-.bar::after { content: ""; position: absolute; inset: -.35rem auto -.35rem 50%; width: 1px; background: #8a8a90; }
-.bar i { position: absolute; inset: 0 auto 0 0; background: var(--you); transform-origin: left; transition: transform 1.1s cubic-bezier(.16, 1, .3, 1); }
-.wait .bar i { transform: scaleX(.02); }
-.bar u { position: absolute; top: calc(50% - 1px); height: 2px; background: #fff; }
-.limits { margin-top: 7rem; display: grid; grid-template-columns: 1fr 2fr; gap: 2rem; }
-.limits h3 { font-size: clamp(1.75rem, 2.8vw, 2.6rem); letter-spacing: -.045em; line-height: 1.05; }
-.limits ul { list-style: none; display: grid; gap: 1.2rem; max-width: 46rem; color: #d4d4d8; font-size: 1.125rem; }
 .close h2 { font-size: clamp(3.4rem, 9vw, 9.5rem); letter-spacing: -.065em; line-height: .9; }
 footer { position: relative; z-index: 2; background: #000; padding: .8rem var(--pad); color: var(--mute); font-size: .8125rem; line-height: 1.5; display: flex; flex-wrap: wrap; align-items: baseline; gap: .2rem 1.5rem; }
 footer details { margin-left: auto; } footer details[open] { flex: 1 0 100%; margin: 0; }
@@ -159,6 +159,9 @@ footer ul { list-style: none; columns: 3 17rem; column-gap: 2.5rem; padding: .6r
 
 @media (max-width: 860px) {
   :root { --rest: 162svh; --move: 398svh; }
+  #pairs button:nth-child(n+7), .wide { display: none; }
+  #controls { flex-wrap: nowrap; gap: .5rem; } #controls button { padding-inline: .85rem; font-size: .875rem; white-space: nowrap; }
+  .tabs button { white-space: nowrap; }
   nav { display: none; }
   .pill { margin-left: auto; }
   #line { display: none; }
@@ -175,17 +178,23 @@ footer ul { list-style: none; columns: 3 17rem; column-gap: 2.5rem; padding: .6r
   .hero .row, .close .row { margin-top: 1.2rem; }
   #panel { gap: .6rem; } #say, #move, #free { gap: .55rem; }
   .tabs button { padding: .3rem .9rem; } #track { height: 1.4rem; } .main, .quiet { padding: .6rem 1.15rem; }
-  #words button { font-size: clamp(2.75rem, 15vw, 4.5rem); }
+  #words button { font-size: clamp(1.4rem, calc(150vw / var(--letters)), 4rem); }
   #advice, #reading { font-size: 1.0625rem; line-height: 1.3; min-height: 2.6em; }
   #ear { display: none; }
   .scene.practice > .stage { min-height: 0; padding: 0; margin: 0; background: none; align-items: end; }
   #panel { width: auto; padding: 2.2rem var(--pad) 1rem; background: linear-gradient(transparent, rgb(0 0 0 / .86) 2.2rem); }
   #key { position: static; font-size: .875rem; }
-  dl, #method li, #method li:nth-child(2), .limits { grid-template-columns: 1fr; }
+  dl, #scores, #method li, #method li:nth-child(2) { grid-template-columns: 1fr; }
+  #counts { grid-template-columns: 1fr 1fr; gap: 2rem 1.5rem; }
   #method li:nth-child(2) canvas { order: 0; }
-  #bars li { grid-template-columns: 1fr auto; } #bars .bar { grid-column: 1 / -1; grid-row: 2; }
   dt { font-size: 3.2rem; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
 .shaping { pointer-events: auto; cursor: grab; touch-action: none; }
 .shaping:active { cursor: grabbing; }
+/* small phones: the mouth gets the room */
+@media (max-width: 860px) and (max-height: 600px) {
+  #pairs, #key, #free > p:first-child, #move > p:first-child, #move label:last-of-type { display: none; }
+  .tabs button { padding: .4rem .8rem; font-size: .8125rem; }
+  #typed, #surprise { padding-block: .5rem; font-size: 1rem; }
+}

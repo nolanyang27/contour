@@ -15,10 +15,10 @@ function split(heading) {
   }
 }
 function count(el) {
-  const [, before, number, after] = el.textContent.match(/^(\D*)([\d.]+)(.*)$/), digits = (number.split(".")[1] ?? "").length, began = performance.now();
+  const [, before, number, after] = el.textContent.match(/^(\D*)([\d.,]+)(.*)$/), total = +number.replaceAll(",", ""), digits = (number.split(".")[1] ?? "").length, began = performance.now();
   const step = (now) => {
     const t = Math.min(1, (now - began) / 1300);
-    el.textContent = before + (number * (1 - (1 - t) ** 4)).toFixed(digits) + after;
+    el.textContent = before + (total * (1 - (1 - t) ** 4)).toLocaleString("en-US", { minimumFractionDigits: digits, maximumFractionDigits: digits }) + after;
     if (t < 1) requestAnimationFrame(step);
   };
   requestAnimationFrame(step);
